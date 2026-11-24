@@ -3,6 +3,7 @@ import Hero from '@/components/ui/Hero';
 import About from '@/components/ui/About';
 import SkillsMarquee from '@/components/ui/SkillsMarquee';
 import Projects from '@/components/ui/Projects';
+import MindStack from '@/components/ui/MindStack';
 import ContributionSkyline from '@/components/ui/ContributionSkyline';
 import Experience from '@/components/ui/Experience';
 import Contact from '@/components/ui/Contact';
@@ -21,6 +22,6 @@ export default function Home() {
     };
     return <main className="relative min-h-screen">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-        <HomeShell><Hero /><About /><SkillsMarquee /><Projects /><ContributionSkyline /><Experience /><Contact /><MainframeArcade /><BusinessCard /><Footer /></HomeShell>
+        <HomeShell><Hero /><About /><SkillsMarquee /><Projects /><MindStack /><ContributionSkyline /><Experience /><Contact /><MainframeArcade /><BusinessCard /><Footer /></HomeShell>
     </main>;
 }
