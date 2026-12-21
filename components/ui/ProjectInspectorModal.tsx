@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -97,8 +98,9 @@ export default function ProjectInspectorModal({ slug, onClose }: ProjectInspecto
     const [reloadKey, setReloadKey] = useState(0);
     const [loadingStatus, setLoadingStatus] = useState<string[]>([]);
 
-    // Block scrolling on document body when modal is active
+    // Block scrolling on document body and close floating chatbot when modal is active
     useEffect(() => {
+        window.dispatchEvent(new CustomEvent('close-chatbot'));
         document.body.style.overflow = 'hidden';
         return () => {
             document.body.style.overflow = 'unset';
@@ -303,12 +305,14 @@ export default function ProjectInspectorModal({ slug, onClose }: ProjectInspecto
         }
     };
 
-    return (
+    if (typeof document === 'undefined') return null;
+
+    return createPortal(
         <div 
             onClick={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-4 md:p-8"
+            className="fixed inset-0 z-[140] flex items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-4 md:p-8"
         >
             {/* Main Terminal Frame */}
             <motion.div
@@ -487,6 +491,7 @@ export default function ProjectInspectorModal({ slug, onClose }: ProjectInspecto
                     </AnimatePresence>
                 </div>
             </motion.div>
-        </div>
+        </div>,
+        document.body
     );
 }

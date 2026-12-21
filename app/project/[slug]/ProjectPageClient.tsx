@@ -10,6 +10,7 @@ import { FaGithub, FaExternalLinkAlt } from 'react-icons/fa';
 import GlassCard from '@/components/ui/GlassCard';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { createHeadingIdAllocator, extractMarkdownHeadings } from '@/lib/markdown';
 
 interface ProjectDetails {
     slug: string;
@@ -22,6 +23,7 @@ interface ProjectDetails {
     github: string;
     live: string;
     image: string;
+    defaultBranch?: string;
 }
 
 const getTheme = (tech: string) => {
@@ -77,11 +79,14 @@ const CopyButton = ({ text }: { text: string }) => {
     );
 };
 
-const generateId = (text: string) => {
-    return text
-        .toLowerCase()
-        .replace(/[^\w\s-]/g, '')
-        .replace(/\s+/g, '-');
+const extractNodeText = (node: React.ReactNode): string => {
+    if (node === null || node === undefined || typeof node === 'boolean') return '';
+    if (typeof node === 'string' || typeof node === 'number') return String(node);
+    if (Array.isArray(node)) return node.map(extractNodeText).join('');
+    if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+        return extractNodeText(node.props.children);
+    }
+    return '';
 };
 
 const HorizontalTOC = ({ sections, theme }: { sections: { id: string; text: string; level: number }[], theme: any }) => {
@@ -137,35 +142,12 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
         return Math.max(1, Math.ceil(words / 200));
     }, [project.readme]);
 
-    const sections = React.useMemo(() => {
-        if (!project.readme) return [];
-        const lines = project.readme.split('\n');
-        const extracted: { id: string; text: string; level: number }[] = [];
-        const seenIds = new Set<string>();
+    const sections = React.useMemo(
+        () => extractMarkdownHeadings(project.readme || ''),
+        [project.readme]
+    );
 
-        lines.forEach(line => {
-            const match = line.match(/^(#{1,3})\s+(.+)$/);
-            if (match) {
-                const text = match[2].trim();
-                let id = generateId(text);
-
-                let counter = 1;
-                const originalId = id;
-                while (seenIds.has(id)) {
-                    id = `${originalId}-${counter}`;
-                    counter++;
-                }
-                seenIds.add(id);
-
-                extracted.push({
-                    level: match[1].length,
-                    text,
-                    id
-                });
-            }
-        });
-        return extracted;
-    }, [project.readme]);
+    const nextHeadingId = createHeadingIdAllocator();
 
     const MarkdownComponents = {
         code({ node, inline, className, children, ...props }: any) {
@@ -201,20 +183,20 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                 </code>
             );
         },
-        h1: (props: any) => {
-            const id = generateId(String(props.children));
+        h1: ({ node: _node, ...props }: any) => {
+            const id = nextHeadingId(extractNodeText(props.children));
             return <h1 id={id} className={`text-3xl md:text-5xl font-black text-white mt-16 mb-8 uppercase tracking-tighter border-l-4 ${theme.border} pl-6 scroll-mt-32`} {...props} />;
         },
-        h2: (props: any) => {
-            const id = generateId(String(props.children));
+        h2: ({ node: _node, ...props }: any) => {
+            const id = nextHeadingId(extractNodeText(props.children));
             return (
                 <h2 id={id} className="text-2xl md:text-3xl font-black text-white mt-12 mb-6 uppercase tracking-tight flex items-center gap-4 scroll-mt-32">
                     <span className={`h-1 w-8 ${theme.bg} rounded-full`} /> {props.children}
                 </h2>
             );
         },
-        h3: (props: any) => {
-            const id = generateId(String(props.children));
+        h3: ({ node: _node, ...props }: any) => {
+            const id = nextHeadingId(extractNodeText(props.children));
             return <h3 id={id} className={`text-xl md:text-2xl font-bold mt-10 mb-4 tracking-tight ${theme.text} scroll-mt-32`} {...props} />;
         },
         p: ({ children, ...props }: any) => {
@@ -247,8 +229,9 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
         ),
         img: ({ src, alt, ...props }: any) => {
             const isRelative = src && !src.startsWith('http') && !src.startsWith('https') && !src.startsWith('/');
+            const branch = project.defaultBranch || 'main';
             const absoluteSrc = isRelative
-                ? `https://raw.githubusercontent.com/ChamikaShashipriya99/${project.slug}/main/${src.replace(/^\.\//, '')}`
+                ? `https://raw.githubusercontent.com/ChamikaShashipriya99/${encodeURIComponent(project.slug)}/${encodeURIComponent(branch)}/${src.replace(/^\.\//, '')}`
                 : src;
 
             return (
@@ -426,7 +409,7 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                                                 alt={p.name}
                                                 className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 scale-105 group-hover:scale-100"
                                                 onError={(e) => {
-                                                    (e.target as HTMLImageElement).src = `https://opengraph.githubassets.com/1/ChamikaShashipriya99/${p.slug}`;
+                                                    (e.target as HTMLImageElement).src = `https://opengraph.githubassets.com/1/ChamikaShashipriya99/${encodeURIComponent(p.slug)}`;
                                                 }}
                                             />
                                             <div className={`absolute inset-0 ${pTheme.bgLight} group-hover:bg-transparent transition-colors`} />
@@ -455,7 +438,7 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                                                 )}
                                             </div>
                                             <a
-                                                href={`/project/${p.name.toLowerCase().replace(/ /g, '-')}`}
+                                                href={`/project/${encodeURIComponent(p.slug)}`}
                                                 className={`w-full py-3 ${pTheme.bgLight} border ${pTheme.borderLight} ${pTheme.text} rounded-xl text-xs font-bold uppercase tracking-widest text-center hover:${pTheme.bg} hover:text-white transition-all shadow-lg ${pTheme.glow}`}
                                             >
                                                 View Project Intel
@@ -475,7 +458,7 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                 const nextTheme = getTheme(nextProject.tech[0]);
                 return (
                     <a 
-                        href={`/project/${nextProject.name.toLowerCase().replace(/ /g, '-')}`}
+                        href={`/project/${encodeURIComponent(nextProject.slug)}`}
                         className={`block relative mt-16 py-32 border-t border-white/5 overflow-hidden group`}
                     >
                         <div className="absolute inset-0 z-0 bg-black">
@@ -485,7 +468,7 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                                 alt={nextProject.name}
                                 className="w-full h-full object-cover opacity-10 group-hover:opacity-30 group-hover:scale-105 transition-all duration-1000 blur-sm group-hover:blur-none grayscale group-hover:grayscale-0"
                                 onError={(e) => {
-                                    (e.target as HTMLImageElement).src = `https://opengraph.githubassets.com/1/ChamikaShashipriya99/${nextProject.slug}`;
+                                    (e.target as HTMLImageElement).src = `https://opengraph.githubassets.com/1/ChamikaShashipriya99/${encodeURIComponent(nextProject.slug)}`;
                                 }}
                             />
                         </div>

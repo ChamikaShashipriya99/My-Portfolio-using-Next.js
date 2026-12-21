@@ -58,21 +58,11 @@ function MatrixRain({ onExit }: { onExit: () => void }) {
 
         animationFrameId = requestAnimationFrame(draw);
 
-        // Escape key to exit matrix rain
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                onExit();
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-
         return () => {
             cancelAnimationFrame(animationFrameId);
             window.removeEventListener('resize', resizeCanvas);
-            window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [onExit]);
+    }, []);
 
     return (
         <div className="absolute inset-0 z-50 bg-black cursor-pointer" onClick={onExit} title="Click anywhere or press ESC to exit matrix mode">
@@ -100,13 +90,25 @@ export default function DevConsole() {
     const inputRef = useRef<HTMLInputElement>(null);
     const logContainerRef = useRef<HTMLDivElement>(null);
 
-    // Toggle overlay on tilde / backtick key
+    // Toggle overlay on tilde / backtick key (ignore when typing in editable fields)
     useEffect(() => {
         const handleKeyPress = (e: KeyboardEvent) => {
-            if (e.key === '`' || e.key === '~') {
-                e.preventDefault();
-                setIsOpen(prev => !prev);
+            if (e.key !== '`' && e.key !== '~') return;
+            const target = e.target;
+            if (target instanceof HTMLElement) {
+                const tag = target.tagName;
+                if (
+                    tag === 'INPUT' ||
+                    tag === 'TEXTAREA' ||
+                    tag === 'SELECT' ||
+                    target.isContentEditable ||
+                    Boolean(target.closest('[contenteditable="true"]'))
+                ) {
+                    return;
+                }
             }
+            e.preventDefault();
+            setIsOpen(prev => !prev);
         };
         window.addEventListener('keydown', handleKeyPress);
 
@@ -121,6 +123,29 @@ export default function DevConsole() {
             window.removeEventListener('toggle-terminal', handleToggle);
         };
     }, []);
+
+    // Close sub-views or the console modal on Escape
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleEscape = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            if (viewMode === 'console') {
+                setIsOpen(false);
+            } else {
+                setViewMode('console');
+            }
+        };
+        window.addEventListener('keydown', handleEscape);
+        return () => window.removeEventListener('keydown', handleEscape);
+    }, [isOpen, viewMode]);
+
+    // Close floating chatbot when DevConsole opens to avoid overlap
+    useEffect(() => {
+        if (isOpen) {
+            window.dispatchEvent(new CustomEvent('close-chatbot'));
+        }
+    }, [isOpen]);
 
     // Set initial greeting log on first open
     useEffect(() => {

@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, X, Send, Sparkles, MessageSquare, AlertCircle, CheckCircle2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import GlassCard from './GlassCard';
 import { validateContact, type ContactFields } from '@/lib/contact-validation';
 
 interface Message {
@@ -71,6 +70,24 @@ export default function AIChatbot() {
             setTimeout(() => inputRef.current?.focus(), 300);
         }
     }, [isOpen, messages, pendingEmail]);
+
+    useEffect(() => {
+        const handleCloseChatbot = () => setIsOpen(false);
+        window.addEventListener('close-chatbot', handleCloseChatbot);
+        return () => window.removeEventListener('close-chatbot', handleCloseChatbot);
+    }, []);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleEscape = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setIsOpen(false);
+            }
+        };
+        window.addEventListener('keydown', handleEscape);
+        return () => window.removeEventListener('keydown', handleEscape);
+    }, [isOpen]);
 
     const handleConfirmSendEmail = async () => {
         if (!pendingEmail || sendingEmailRef.current) return;
@@ -287,7 +304,7 @@ export default function AIChatbot() {
                         transition={{ type: 'spring', damping: 25, stiffness: 220 }}
                         className="absolute bottom-20 left-0 w-[calc(100vw-3rem)] sm:w-[380px] h-[500px] md:h-[550px] flex flex-col pointer-events-auto"
                     >
-                        <GlassCard className="h-full flex flex-col p-0 overflow-hidden bg-black border-blue-500/20 shadow-[0_15px_40px_rgba(0,0,0,0.8)]">
+                        <div className="h-full flex flex-col rounded-3xl overflow-hidden bg-[#06080f]/95 backdrop-blur-2xl border border-blue-500/25 shadow-[0_15px_40px_rgba(0,0,0,0.9)]">
                             {/* Panel Header */}
                             <div className="bg-black px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0">
                                 <div className="flex items-center gap-3">
@@ -487,7 +504,7 @@ export default function AIChatbot() {
                                     <Send size={14} />
                                 </button>
                             </form>
-                        </GlassCard>
+                        </div>
                     </motion.div>
                 )}
             </AnimatePresence>

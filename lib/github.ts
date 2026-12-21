@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { getProjectThumbnail } from './project-thumbnail';
+import { stripMarkdownAndHtml } from './markdown';
 
 export const GITHUB_OWNER = 'ChamikaShashipriya99';
 
@@ -139,15 +140,9 @@ export async function getRelatedProjects(excludeSlug: string): Promise<ProjectDe
 
                 let readmeSnippet = repo.description || 'No description available.';
                 if (fullReadme) {
-                    const cleaned = fullReadme
-                        .replace(/<[^>]+>/g, '')
-                        .replace(/#.*?\n/g, '')
-                        .replace(/!\[.*?\]\(.*?\)/g, '')
-                        .replace(/\[.*?\]\(.*?\)/g, '')
-                        .replace(/\s+/g, ' ')
-                        .trim();
+                    const cleaned = stripMarkdownAndHtml(fullReadme, 160);
                     if (cleaned) {
-                        readmeSnippet = cleaned.length > 160 ? `${cleaned.slice(0, 160)}...` : cleaned;
+                        readmeSnippet = cleaned;
                     }
                 }
 

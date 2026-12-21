@@ -1,5 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { siteUrl } from '@/lib/site';
 import { getProjectData, getRelatedProjects } from '@/lib/github';
 import ProjectPageClient from './ProjectPageClient';
@@ -44,16 +45,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
     ]);
 
     if (!project) {
-        return (
-            <div className="min-h-screen bg-black flex items-center justify-center">
-                <div className="text-center space-y-6">
-                    <h1 className="text-4xl text-white font-black uppercase">Project Not Found</h1>
-                    <a href="/#projects" className="px-8 py-4 bg-blue-600 text-white rounded-full font-bold uppercase tracking-widest text-xs inline-block">
-                        Return to Base
-                    </a>
-                </div>
-            </div>
-        );
+        notFound();
     }
 
     return <ProjectPageClient project={project} relatedProjects={relatedProjects} />;
