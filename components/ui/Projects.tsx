@@ -13,6 +13,7 @@ interface Project {
     title: string;
     description: string;
     tech: string[];
+    featured: boolean;
     link: string;
     github: string;
     image: string;
@@ -42,6 +43,7 @@ export default function Projects() {
     const near = useInView(sectionRef, { once: true, margin: '600px' });
     const [projects, setProjects] = useState<Project[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewMode, setViewMode] = useState<'featured' | 'all'>('featured');
     const [displayCount, setDisplayCount] = useState(12);
     const [selectedLanguage, setSelectedLanguage] = useState('All');
     const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
@@ -53,17 +55,37 @@ export default function Projects() {
                 const response = await fetch('/api/github-projects');
                 if (!response.ok) throw new Error('Projects unavailable');
                 const data = await response.json();
-                const projectData = data.projects.map((repo: { name: string; description: string | null; language: string | null; homepage: string | null; html_url: string; image: string }) => ({
-                    slug: repo.name,
-                    title: repo.name.replace(/[-_]/g, ' '),
-                    description: repo.description || 'Explore the project details and source code.',
-                    tech: repo.language ? [repo.language] : ['Web'],
-                    link: repo.homepage || repo.html_url,
-                    github: repo.html_url,
-                    image: repo.image
-                }));
+                const projectData: Project[] = data.projects.map(
+                    (repo: {
+                        name: string;
+                        displayTitle?: string;
+                        description: string | null;
+                        language: string | null;
+                        tech?: string[];
+                        featured?: boolean;
+                        homepage: string | null;
+                        html_url: string;
+                        image: string;
+                    }) => ({
+                        slug: repo.name,
+                        title: repo.displayTitle || repo.name.replace(/[-_]/g, ' '),
+                        description:
+                            repo.description || `${repo.language || 'Web'} project repository on GitHub.`,
+                        tech:
+                            Array.isArray(repo.tech) && repo.tech.length > 0
+                                ? repo.tech
+                                : [repo.language || 'Web'],
+                        featured: Boolean(repo.featured),
+                        link: repo.homepage || repo.html_url,
+                        github: repo.html_url,
+                        image: repo.image,
+                    })
+                );
 
                 setProjects(projectData);
+                if (!projectData.some((p) => p.featured)) {
+                    setViewMode('all');
+                }
             } catch (error) {
                 console.error('Failed to fetch repositories:', error);
             } finally {
@@ -74,24 +96,33 @@ export default function Projects() {
         fetchRepos();
     }, [near]);
 
+    const featuredProjects = React.useMemo(
+        () => projects.filter((p) => p.featured),
+        [projects]
+    );
+
+    const activePool = viewMode === 'featured' && featuredProjects.length > 0
+        ? featuredProjects
+        : projects;
+
     const { languages, counts } = React.useMemo(() => {
-        if (projects.length === 0) return { languages: ['All'], counts: { All: 0 } as Record<string, number> };
-        const langCounts: Record<string, number> = { All: projects.length };
-        projects.forEach(p => {
-            p.tech.forEach(t => {
+        if (activePool.length === 0) return { languages: ['All'], counts: { All: 0 } as Record<string, number> };
+        const langCounts: Record<string, number> = { All: activePool.length };
+        activePool.forEach((p) => {
+            p.tech.forEach((t) => {
                 langCounts[t] = (langCounts[t] || 0) + 1;
             });
         });
 
         const sorted = Object.keys(langCounts)
-            .filter(lang => lang !== 'All')
+            .filter((lang) => lang !== 'All')
             .sort((a, b) => langCounts[b] - langCounts[a]);
 
         return {
             languages: ['All', ...sorted],
-            counts: langCounts
+            counts: langCounts,
         };
-    }, [projects]);
+    }, [activePool]);
 
     useEffect(() => {
         const handleFilterEvent = (e: Event) => {
@@ -99,16 +130,13 @@ export default function Projects() {
             const tech = customEvent.detail?.tech;
             if (!tech) return;
 
-            const matchedLang = languages.find(
+            setViewMode('all');
+            const allTech = Array.from(new Set(projects.flatMap((p) => p.tech)));
+            const matchedTech = allTech.find(
                 (lang) => lang.toLowerCase() === tech.toLowerCase()
             );
 
-            if (matchedLang) {
-                setSelectedLanguage(matchedLang);
-            } else {
-                setSelectedLanguage('All');
-            }
-
+            setSelectedLanguage(matchedTech || 'All');
             setDisplayCount(12);
 
             const projectsSection = document.getElementById('projects');
@@ -119,20 +147,21 @@ export default function Projects() {
 
         window.addEventListener('filter-projects', handleFilterEvent);
         return () => window.removeEventListener('filter-projects', handleFilterEvent);
-    }, [languages]);
+    }, [projects]);
 
     const filteredProjects = selectedLanguage === 'All'
-        ? projects
-        : projects.filter(p => p.tech.includes(selectedLanguage));
+        ? activePool
+        : activePool.filter((p) => p.tech.includes(selectedLanguage));
 
     const visibleProjects = filteredProjects.slice(0, displayCount);
     const hasMore = filteredProjects.length > displayCount;
 
+    const noun = viewMode === 'featured' ? 'Featured Projects' : 'Repositories';
     const countLabel = loading
-        ? "Syncing GitHub Core..."
+        ? 'Syncing GitHub Core...'
         : selectedLanguage === 'All'
-            ? `Showing ${visibleProjects.length} of ${projects.length} Repositories`
-            : `Showing ${visibleProjects.length} of ${filteredProjects.length} Repositories (${selectedLanguage})`;
+            ? `Showing ${visibleProjects.length} of ${activePool.length} ${noun}`
+            : `Showing ${visibleProjects.length} of ${filteredProjects.length} ${noun} (${selectedLanguage})`;
 
     return (
         <section ref={sectionRef} id="projects" className="py-12 sm:py-16 5xl:py-20 relative">
@@ -148,6 +177,50 @@ export default function Projects() {
                             {countLabel}
                         </p>
                     </div>
+
+                    {!loading && featuredProjects.length > 0 && (
+                        <div
+                            role="tablist"
+                            aria-label="Project collection view"
+                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 shrink-0"
+                        >
+                            {(
+                                [
+                                    { id: 'featured', label: 'Featured', count: featuredProjects.length },
+                                    { id: 'all', label: 'All Repositories', count: projects.length },
+                                ] as const
+                            ).map((tab) => {
+                                const isActive = viewMode === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={isActive}
+                                        onClick={() => {
+                                            setViewMode(tab.id);
+                                            setSelectedLanguage('All');
+                                            setDisplayCount(12);
+                                        }}
+                                        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                                            isActive
+                                                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
+                                                : 'text-gray-400 hover:text-white'
+                                        }`}
+                                    >
+                                        <span>{tab.label}</span>
+                                        <span
+                                            className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                                                isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-gray-400'
+                                            }`}
+                                        >
+                                            {tab.count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
 
                 {/* ── Language Filter Tabs ── */}
@@ -230,9 +303,14 @@ export default function Projects() {
                                                 }}
                                             />
                                             <div className="absolute inset-0 bg-blue-500/10 group-hover:bg-transparent transition-colors" />
+                                            {project.featured && (
+                                                <span className="absolute top-3 left-3 rounded-full border border-blue-400/30 bg-black/75 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-blue-300 backdrop-blur-md">
+                                                    Featured
+                                                </span>
+                                            )}
                                         </div>
 
-                                        <h3 className="text-lg md:text-xl 3xl:text-2xl font-bold text-white mb-2 capitalize">{project.title}</h3>
+                                        <h3 className="text-lg md:text-xl 3xl:text-2xl font-bold text-white mb-2">{project.title}</h3>
                                         <p className="text-gray-400 text-xs md:text-sm 3xl:text-lg mb-6 flex-grow line-clamp-3 opacity-80">{project.description}</p>
 
                                         <div className="flex flex-wrap gap-2 mb-6">

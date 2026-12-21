@@ -10,8 +10,10 @@ interface Repository {
     image: string;
     id: number;
     name: string;
+    displayTitle?: string;
     description: string | null;
     language: string | null;
+    tech?: string[];
     default_branch: string;
     html_url: string;
     homepage: string | null;
@@ -19,11 +21,16 @@ interface Repository {
     archived: boolean;
 }
 
+function getRepoTitle(repo: Repository): string {
+    return repo.displayTitle || repo.name.replace(/[-_]/g, ' ');
+}
+
 function Preview({ repo, portrait = false }: { repo: Repository; portrait?: boolean }) {
     const [attempt, setAttempt] = useState(0);
     const images = [repo.image];
+    const title = getRepoTitle(repo);
     return <div className={`relative ${portrait ? 'h-full w-full' : 'aspect-[16/10]'} overflow-hidden bg-gradient-to-br from-blue-950/50 to-neutral-950`}>
-        {attempt < images.length ? <Image unoptimized={/^https?:/.test(images[attempt])} src={images[attempt]} fill sizes="(max-width: 639px) 60vw, (max-width: 1023px) 390px, 30vw" alt={`${repo.name.replace(/[-_]/g, ' ')} project preview`} className="h-full w-full object-contain object-center" onError={() => setAttempt(value => value + 1)} /> : <div className="h-full flex flex-col items-center justify-center gap-4 text-blue-300"><Code2 size={48} strokeWidth={1} /><span className="font-mono text-xs">{repo.name.replace(/[-_]/g, ' ')}</span></div>}
+        {attempt < images.length ? <Image unoptimized={/^https?:/.test(images[attempt])} src={images[attempt]} fill sizes="(max-width: 639px) 60vw, (max-width: 1023px) 390px, 30vw" alt={`${title} project preview`} className="h-full w-full object-contain object-center" onError={() => setAttempt(value => value + 1)} /> : <div className="h-full flex flex-col items-center justify-center gap-4 text-blue-300"><Code2 size={48} strokeWidth={1} /><span className="font-mono text-xs">{title}</span></div>}
     </div>;
 }
 
@@ -48,7 +55,7 @@ export default function HeroProjectCarousel() {
         const controller = new AbortController();
         async function load() {
             try {
-                const response = await fetch('/api/github-projects?limit=6', { signal: controller.signal });
+                const response = await fetch('/api/github-projects?featured=true&limit=6', { signal: controller.signal });
                 if (!response.ok) throw new Error('Projects unavailable');
                 const { projects: repos }: { projects: Repository[] } = await response.json();
                 if (!Array.isArray(repos)) throw new Error('Invalid projects');
@@ -104,7 +111,7 @@ export default function HeroProjectCarousel() {
                     let offset = (position - index + projects.length) % projects.length;
                     if (offset > projects.length / 2) offset -= projects.length;
                     const distance = Math.abs(offset);
-                    return <motion.button key={repo.id} type="button" aria-label={'Select ' + repo.name} aria-pressed={position === index}
+                    return <motion.button key={repo.id} type="button" aria-label={'Select ' + getRepoTitle(repo)} aria-pressed={position === index}
                         tabIndex={distance > 2 ? -1 : 0} aria-hidden={distance > 2}
                         onClick={() => { setDirection(offset >= 0 ? 1 : -1); setIndex(position); }}
                         initial={false}
@@ -118,20 +125,20 @@ export default function HeroProjectCarousel() {
             </div>
             <div className="overflow-hidden" aria-live={paused || focused || reducedMotion ? 'polite' : 'off'} aria-atomic="true">
                 <AnimatePresence mode="wait" initial={false} custom={direction}>
-                    <motion.div key={project.id} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${projects.length}: ${project.name}`}
+                    <motion.div key={project.id} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${projects.length}: ${getRepoTitle(project)}`}
                         custom={direction}
                         variants={{ enter: (step: number) => ({ opacity: 0, x: reducedMotion ? 0 : step * 36 }), center: { opacity: 1, x: 0 }, exit: (step: number) => ({ opacity: 0, x: reducedMotion ? 0 : step * -36 }) }}
                         initial="enter" animate="center" exit="exit" transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}>
                         <div className="carousel-details px-2 pt-5 pb-4 h-[224px] sm:h-[212px] flex flex-col">
-                            <div className="flex items-start justify-between gap-3 h-14 shrink-0"><Link href={`/project/${encodeURIComponent(project.name)}`} className="text-xl sm:text-2xl font-bold text-white capitalize hover:text-blue-300 break-words min-w-0 line-clamp-2">{project.name.replace(/[-_]/g, ' ')}</Link>{project.language && <span className="shrink-0 rounded-full bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 text-[10px] text-blue-300 font-mono">{project.language}</span>}</div>
-                            <p className="mt-3 text-sm text-gray-400 leading-relaxed line-clamp-2 h-10 shrink-0">{project.description || 'Explore the project details and source code to see how it works.'}</p>
+                            <div className="flex items-start justify-between gap-3 h-14 shrink-0"><Link href={`/project/${encodeURIComponent(project.name)}`} className="text-xl sm:text-2xl font-bold text-white hover:text-blue-300 break-words min-w-0 line-clamp-2">{getRepoTitle(project)}</Link>{(project.tech?.[0] || project.language) && <span className="shrink-0 rounded-full bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 text-[10px] text-blue-300 font-mono">{project.tech?.[0] || project.language}</span>}</div>
+                            <p className="mt-3 text-sm text-gray-400 leading-relaxed line-clamp-2 h-10 shrink-0">{project.description || `${project.language || 'Web'} project repository on GitHub.`}</p>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-auto pt-3 text-xs"><Link href={`/project/${encodeURIComponent(project.name)}`} className="text-blue-300 hover:text-white inline-flex items-center gap-1">View project <ArrowUpRight size={14} /></Link><a href={project.html_url} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white inline-flex items-center gap-1.5"><Github size={14} /> Source</a>{project.homepage && /^https?:\/\//i.test(project.homepage) && <a href={project.homepage} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white inline-flex items-center gap-1">Live demo <ArrowUpRight size={14} /></a>}</div>
                         </div>
                     </motion.div>
                 </AnimatePresence>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 px-2 py-4">
-                <div className="flex items-center gap-3"><span className="font-mono text-xs text-white tabular-nums">{String(index + 1).padStart(2, '0')}<span className="text-gray-600"> / {String(projects.length).padStart(2, '0')}</span></span><div className="hidden sm:flex items-center gap-0">{projects.map((repo, position) => <button type="button" key={repo.id} aria-label={`Show ${repo.name}`} aria-current={index === position ? 'true' : undefined} onClick={() => { setDirection(position >= index ? 1 : -1); setIndex(position); }} className="p-2 focus-visible:outline focus-visible:outline-blue-400 rounded-full"><span className={`block h-1.5 rounded-full transition-all ${index === position ? 'w-6 bg-blue-400' : 'w-1.5 bg-gray-600'}`} /></button>)}</div></div>
+                <div className="flex items-center gap-3"><span className="font-mono text-xs text-white tabular-nums">{String(index + 1).padStart(2, '0')}<span className="text-gray-600"> / {String(projects.length).padStart(2, '0')}</span></span><div className="hidden sm:flex items-center gap-0">{projects.map((repo, position) => <button type="button" key={repo.id} aria-label={`Show ${getRepoTitle(repo)}`} aria-current={index === position ? 'true' : undefined} onClick={() => { setDirection(position >= index ? 1 : -1); setIndex(position); }} className="p-2 focus-visible:outline focus-visible:outline-blue-400 rounded-full"><span className={`block h-1.5 rounded-full transition-all ${index === position ? 'w-6 bg-blue-400' : 'w-1.5 bg-gray-600'}`} /></button>)}</div></div>
                 <div className="flex items-center gap-2">{!reducedMotion && projects.length > 1 && <button type="button" className={buttonClass} onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume automatic slides' : 'Pause automatic slides'}>{paused ? <Play size={14} /> : <Pause size={14} />}</button>}<button type="button" className={buttonClass} disabled={projects.length < 2} onClick={() => move(-1)} aria-label="Previous project"><ArrowLeft size={16} /></button><button type="button" className={buttonClass} disabled={projects.length < 2} onClick={() => move(1)} aria-label="Next project"><ArrowRight size={16} /></button></div>
             </div>
         </>}
