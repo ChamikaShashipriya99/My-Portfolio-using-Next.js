@@ -1,3 +1,5 @@
+import { sanitizeHttpUrl } from './utils';
+
 export interface CuratedProjectMeta {
     title: string;
     description: string;
@@ -204,7 +206,8 @@ export function curateRepositories<T extends RawGitHubRepo>(
         .filter((repo) => !isExcludedRepo(repo))
         .map((repo, originalIndex) => {
             const meta = CURATED_PROJECTS[repo.name.toLowerCase()];
-            const hasLive = Boolean(repo.homepage && /^https?:\/\//i.test(repo.homepage));
+            const safeHomepage = sanitizeHttpUrl(repo.homepage);
+            const hasLive = Boolean(safeHomepage);
             const hasRealDescription = Boolean(meta?.description || repo.description?.trim());
             const updatedAtMs = repo.updated_at ? Date.parse(repo.updated_at) : 0;
 
@@ -215,6 +218,7 @@ export function curateRepositories<T extends RawGitHubRepo>(
                 updatedAtMs: Number.isNaN(updatedAtMs) ? 0 : updatedAtMs,
                 item: {
                     ...repo,
+                    homepage: safeHomepage,
                     displayTitle: formatRepoTitle(repo.name),
                     description: getCuratedDescription(repo.name, repo.description, repo.language),
                     tech: getCuratedTech(repo.name, repo.language),

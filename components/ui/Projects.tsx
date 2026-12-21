@@ -6,6 +6,7 @@ import GlassCard from './GlassCard';
 import { FaGithub, FaExternalLinkAlt } from 'react-icons/fa';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
+import { sanitizeHttpUrl } from '@/lib/utils';
 const ProjectInspectorModal = dynamic(() => import('./ProjectInspectorModal'), { ssr: false });
 
 interface Project {
@@ -76,7 +77,7 @@ export default function Projects() {
                                 ? repo.tech
                                 : [repo.language || 'Web'],
                         featured: Boolean(repo.featured),
-                        link: repo.homepage || repo.html_url,
+                        link: sanitizeHttpUrl(repo.homepage) ?? repo.html_url,
                         github: repo.html_url,
                         image: repo.image,
                     })

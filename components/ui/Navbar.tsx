@@ -244,7 +244,7 @@ export default function Navbar() {
                                 <a 
                                     href="/resume.pdf" 
                                     download="Chamika_Shashipriya_CV.pdf"
-                                    target="_blank"
+                                    target="_blank" rel="noopener noreferrer"
                                     className="w-full flex items-center justify-center gap-3 py-4 bg-blue-600 text-white rounded-2xl font-bold uppercase tracking-widest text-xs hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20"
                                 >
                                     <FaDownload /> Download CV

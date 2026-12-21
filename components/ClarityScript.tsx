@@ -2,10 +2,12 @@
 
 import Script from 'next/script';
 
-export default function ClarityScript() {
-    const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
+const CLARITY_ID_PATTERN = /^[a-z0-9]+$/i;
 
-    if (!clarityId) return null;
+export default function ClarityScript() {
+    const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID?.trim();
+
+    if (!clarityId || !CLARITY_ID_PATTERN.test(clarityId)) return null;
 
     return (
         <Script
@@ -17,7 +19,7 @@ export default function ClarityScript() {
               c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
               t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
               y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          })(window, document, "clarity", "script", "${clarityId}");
+          })(window, document, "clarity", "script", ${JSON.stringify(clarityId)});
         `,
             }}
         />

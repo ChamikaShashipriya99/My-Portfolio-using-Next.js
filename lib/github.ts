@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { getProjectThumbnail } from './project-thumbnail';
 import { stripMarkdownAndHtml } from './markdown';
+import { sanitizeHttpUrl } from './utils';
 import {
     buildFallbackOverviewMarkdown,
     curateRepositories,
@@ -117,7 +118,7 @@ export const getProjectData = cache(async (slug: string): Promise<ProjectDetails
             repoData.language
         );
         const tech = getCuratedTech(repoData.name, repoData.language);
-        const live = repoData.homepage || repoData.html_url;
+        const live = sanitizeHttpUrl(repoData.homepage) ?? repoData.html_url;
 
         const [rawReadme, image] = await Promise.all([
             fetchRepoReadme(repoData.name, canonicalBranch),
@@ -229,7 +230,7 @@ export async function getRelatedProjects(excludeSlug: string): Promise<ProjectDe
                     readmeStatus,
                     tech: repo.tech,
                     github: repo.html_url,
-                    live: repo.homepage || repo.html_url,
+                    live: sanitizeHttpUrl(repo.homepage) ?? repo.html_url,
                     image: thumbnailUrl,
                     defaultBranch: canonicalBranch,
                 };

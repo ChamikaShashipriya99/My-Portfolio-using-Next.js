@@ -180,7 +180,7 @@ export async function POST(req: Request) {
             );
         }
 
-        const apiKey = process.env.GEMINI_API_KEY;
+        const apiKey = process.env.GEMINI_API_KEY?.trim();
         if (!apiKey) {
             console.error('Missing GEMINI_API_KEY environment variable');
             return noStoreJson(
@@ -189,62 +189,123 @@ export async function POST(req: Request) {
             );
         }
 
-        const contents = history.map((m) => ({
+        // Merge consecutive same-role turns so retries never violate Gemini turn alternation.
+        const mergedHistory: ValidatedMessage[] = [];
+        for (const msg of history) {
+            const previous = mergedHistory[mergedHistory.length - 1];
+            if (previous && previous.role === msg.role) {
+                previous.content = `${previous.content}\n\n${msg.content}`;
+            } else {
+                mergedHistory.push({ ...msg });
+            }
+        }
+
+        const contents = mergedHistory.map((m) => ({
             role: m.role === 'assistant' ? 'model' : 'user',
             parts: [{ text: m.content }],
         }));
 
-        let response: Response;
-        try {
-            response = await fetch(
-                'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-                {
+        const geminiEndpoint =
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+        const vertexExpressEndpoint =
+            'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent';
+
+        const endpoints = apiKey.startsWith('AQ.')
+            ? [vertexExpressEndpoint, geminiEndpoint]
+            : [geminiEndpoint];
+
+        const requestBody = JSON.stringify({
+            contents,
+            systemInstruction: {
+                parts: [{ text: SYSTEM_INSTRUCTION }],
+            },
+            generationConfig: {
+                temperature: 0.7,
+                maxOutputTokens: 800,
+            },
+        });
+
+        let response: Response | null = null;
+        let lastErrStatus = 0;
+        let lastErrMessage = '';
+
+        for (let i = 0; i < endpoints.length; i++) {
+            const endpoint = endpoints[i];
+            try {
+                const candidate = await fetch(endpoint, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'x-goog-api-key': apiKey,
                     },
-                    body: JSON.stringify({
-                        contents,
-                        systemInstruction: {
-                            parts: [{ text: SYSTEM_INSTRUCTION }],
-                        },
-                        generationConfig: {
-                            temperature: 0.7,
-                            maxOutputTokens: 800,
-                        },
-                    }),
+                    body: requestBody,
                     signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+                });
+
+                if (candidate.ok) {
+                    response = candidate;
+                    break;
                 }
-            );
-        } catch (fetchError: unknown) {
-            const isTimeout =
-                fetchError instanceof Error &&
-                (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError');
-            console.error('Gemini API request failed:', fetchError);
-            if (isTimeout) {
+
+                const errData = (await candidate.json().catch(() => ({}))) as {
+                    error?: { message?: string };
+                };
+                lastErrStatus = candidate.status;
+                lastErrMessage = typeof errData?.error?.message === 'string' ? errData.error.message : '';
+                console.error(`Gemini API Error (${endpoint}):`, candidate.status, lastErrMessage || errData);
+
+                const canFallback =
+                    i < endpoints.length - 1 &&
+                    [400, 401, 403, 404].includes(candidate.status);
+                if (canFallback) {
+                    continue;
+                }
+
+                response = candidate;
+                break;
+            } catch (fetchError: unknown) {
+                const isTimeout =
+                    fetchError instanceof Error &&
+                    (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError');
+                console.error(`Gemini API request failed (${endpoint}):`, fetchError);
+                if (isTimeout) {
+                    return noStoreJson(
+                        { error: 'AI response timed out. Please try again.' },
+                        { status: 504 }
+                    );
+                }
                 return noStoreJson(
-                    { error: 'AI response timed out. Please try again.' },
-                    { status: 504 }
+                    { error: 'Unable to reach AI service. Please try again shortly.' },
+                    { status: 502 }
                 );
             }
-            return noStoreJson(
-                { error: 'Unable to reach AI service. Please try again shortly.' },
-                { status: 502 }
-            );
         }
 
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            console.error('Gemini API Error:', response.status, errData);
-            return noStoreJson(
-                { error: 'AI service failed to generate a response. Please try again.' },
-                { status: response.status === 429 ? 429 : 502 }
-            );
+        if (!response || !response.ok) {
+            if (lastErrStatus === 429) {
+                return noStoreJson(
+                    { error: 'AI service is busy right now. Please wait a moment and try again.' },
+                    { status: 429 }
+                );
+            }
+
+            const sanitizedDetail = lastErrMessage.split(apiKey).join('[REDACTED]');
+            const message =
+                process.env.NODE_ENV === 'development' && sanitizedDetail
+                    ? `AI service error (${lastErrStatus}): ${sanitizedDetail}`
+                    : 'AI service failed to generate a response. Please try again.';
+
+            return noStoreJson({ error: message }, { status: 502 });
         }
 
         const data = await response.json();
         const aiResponseText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!aiResponseText.trim()) {
+            return noStoreJson(
+                { error: 'AI service returned an empty response. Please try again.' },
+                { status: 502 }
+            );
+        }
 
         return noStoreJson({ response: aiResponseText });
     } catch (error: unknown) {

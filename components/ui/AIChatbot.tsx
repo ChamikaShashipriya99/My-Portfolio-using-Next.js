@@ -118,7 +118,12 @@ export default function AIChatbot() {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to establish uplink.');
+                setError(
+                    typeof data.error === 'string' && data.error
+                        ? data.error
+                        : 'Failed to establish uplink.'
+                );
+                return;
             }
 
             const aiText = typeof data.response === 'string' ? data.response.trim() : '';
@@ -131,9 +136,8 @@ export default function AIChatbot() {
             };
 
             setMessages(prev => [...prev, aiMsg]);
-        } catch (err: unknown) {
-            console.error(err);
-            setError(err instanceof Error ? err.message : 'Transmission failed. Mainframe connection lost.');
+        } catch {
+            setError('Unable to reach the AI assistant. Please check your connection and try again.');
         } finally {
             setLoading(false);
         }
