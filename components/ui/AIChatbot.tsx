@@ -41,15 +41,12 @@ export default function AIChatbot() {
     const [inputValue, setInputValue] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [showRipple, setShowRipple] = useState(true);
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // Stop pulsing ripple after the user interacts
     const handleOpenToggle = () => {
         setIsOpen(!isOpen);
-        setShowRipple(false);
         setError(null);
     };
 
@@ -165,11 +162,6 @@ export default function AIChatbot() {
                 }`}
                 title="Chat with ChamikaZ_AI"
             >
-                {/* Radar/Ripple Ring */}
-                {showRipple && !isOpen && (
-                    <span className="absolute inset-0 rounded-full border border-blue-500 animate-ping opacity-60 pointer-events-none" />
-                )}
-
                 <AnimatePresence mode="wait">
                     {isOpen ? (
                         <motion.div
@@ -219,7 +211,7 @@ export default function AIChatbot() {
                                     </div>
                                     <div>
                                         <div className="text-xs font-mono font-bold text-white tracking-wider">ChamikaZ_AI</div>
-                                        <div className="text-[10px] font-mono text-blue-400/80 uppercase tracking-widest font-bold">AI Mainframe uplink</div>
+                                        <div className="text-[11px] font-mono text-blue-300 uppercase tracking-widest font-semibold">AI assistant</div>
                                     </div>
                                 </div>
                                 <button
@@ -269,7 +261,7 @@ export default function AIChatbot() {
                                                 msg.content
                                             )}
                                         </div>
-                                        <span className="text-[9px] text-gray-500/80 font-mono mt-1 px-1">
+                                        <span className="text-[11px] text-gray-400 font-mono mt-1 px-1">
                                             {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </span>
                                     </div>
@@ -303,13 +295,13 @@ export default function AIChatbot() {
                             {/* Suggested Queries */}
                             {!loading && (
                                 <div className="px-6 pb-2 pt-1 shrink-0">
-                                    <p className="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-2 font-bold">Suggested transmissions:</p>
+                                    <p className="text-[11px] font-mono text-gray-400 uppercase tracking-widest mb-2 font-semibold">Suggested questions:</p>
                                     <div className="flex gap-2 overflow-x-auto items-center [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] py-1">
                                         {suggestedPrompts.map((prompt) => (
                                             <button
                                                 key={prompt}
                                                 onClick={() => handleSendMessage(prompt)}
-                                                className="text-[10px] font-mono text-blue-400 hover:text-white bg-blue-400/5 hover:bg-blue-600/20 border border-blue-400/20 hover:border-blue-400/50 px-2.5 py-1 rounded-lg transition-all text-left cursor-pointer shrink-0"
+                                                className="text-[11px] font-mono text-blue-300 hover:text-white bg-blue-400/5 hover:bg-blue-600/20 border border-blue-400/20 hover:border-blue-400/50 px-2.5 py-1.5 rounded-lg transition-all text-left cursor-pointer shrink-0"
                                             >
                                                 {prompt}
                                             </button>

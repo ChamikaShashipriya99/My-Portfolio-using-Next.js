@@ -100,7 +100,7 @@ function Timeline({ entries, label }: { entries: TimelineEntry[]; label: string 
 
 export default function Experience() {
     return <section id="experience" aria-labelledby="experience-title" className="py-12 sm:py-16 relative overflow-hidden">
-        <span aria-hidden="true" className="absolute bottom-8 right-6 font-black text-white/[0.03] text-[10rem] lg:text-[18rem] leading-none pointer-events-none">06</span>
+        <span aria-hidden="true" className="absolute bottom-8 right-6 font-black text-white/[0.03] text-[10rem] lg:text-[18rem] leading-none pointer-events-none">07</span>
         <div className="container mx-auto px-6 relative">
             <div className="mb-8 sm:mb-10">
                 <p className="font-mono text-xs uppercase tracking-[0.25em] text-blue-400 mb-3">Learning through hands-on work</p>

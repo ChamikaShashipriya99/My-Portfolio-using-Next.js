@@ -7,7 +7,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { HiArrowLeft, HiExternalLink, HiCode, HiStar, HiEye, HiClipboardCopy, HiCheck, HiClock, HiArrowUp } from 'react-icons/hi';
 import { FaGithub, FaExternalLinkAlt } from 'react-icons/fa';
-import GlassCard from '@/components/ui/GlassCard';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { createHeadingIdAllocator, extractMarkdownHeadings } from '@/lib/markdown';
@@ -316,7 +315,7 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                         onClick={() => router.push('/#projects')}
                         className="group inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors mb-12 uppercase text-xs tracking-widest font-bold"
                     >
-                        <HiArrowLeft className="group-hover:-translate-x-1 transition-transform" /> Back to Inventory
+                        <HiArrowLeft className="group-hover:-translate-x-1 transition-transform" /> Back to Projects
                     </button>
 
                     <motion.div
@@ -342,25 +341,25 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
             </header>
 
             {/* Sticky Top Bar (TOC & Actions) */}
-            <div className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-white/10 shadow-2xl shadow-black">
-                <div className="max-w-4xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="w-full sm:w-auto flex-1 overflow-hidden">
+            <div className="sticky top-0 z-50 bg-black/85 backdrop-blur-xl border-b border-white/10 shadow-2xl shadow-black">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-3 sm:gap-4">
+                    <div className="min-w-0 flex-1 overflow-hidden">
                         <HorizontalTOC sections={sections} theme={theme} />
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                         <a
                             href={project.live}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest ${theme.bg} text-black hover:opacity-80 transition-all flex items-center gap-2`}
+                            className={`px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider ${theme.bg} text-black hover:opacity-85 transition-opacity flex items-center gap-1.5`}
                         >
-                            Live Demo <HiExternalLink />
+                            Live <span className="hidden sm:inline">Demo</span> <HiExternalLink />
                         </a>
                         <a
                             href={project.github}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest border border-white/20 hover:bg-white/10 text-white transition-all flex items-center gap-2"
+                            className="px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider border border-white/20 hover:bg-white/10 text-white transition-colors flex items-center gap-1.5"
                         >
                             Source <FaGithub />
                         </a>
@@ -387,64 +386,63 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                     </section>
                 </div>
 
-                {/* Mission Pipeline (Related Projects) */}
+                {/* Related Projects */}
                 {relatedProjects.length > 0 && (
-                    <section className="mt-32 pt-24 border-t border-white/5">
-                        <div className="flex flex-col items-center text-center mb-16 gap-4">
+                    <section className="mt-24 pt-20 border-t border-white/10">
+                        <div className="flex flex-col items-center text-center mb-14 gap-4">
                             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tighter uppercase leading-tight">
-                                Mission <span className={theme.text}>Pipeline</span>
+                                Related <span className={theme.text}>Projects</span>
                             </h2>
-                            <div className={`h-1.5 w-16 ${theme.bg} rounded-full`} />
-                            <p className="text-gray-500 font-mono text-xs uppercase tracking-[0.4em]">Suggested Technical Reconnaissance</p>
+                            <div className={`h-1 w-16 ${theme.bg} rounded-full`} />
+                            <p className="text-gray-400 font-mono text-xs uppercase tracking-[0.25em]">More projects to explore</p>
                         </div>
 
-                        <div className="grid md:grid-cols-3 gap-8">
+                        <div className="grid md:grid-cols-3 gap-6">
                             {relatedProjects.map((p) => {
                                 const pTheme = getTheme(p.tech[0] || 'Web');
                                 return (
-                                    <GlassCard key={p.github} className={`h-full flex flex-col group p-4 3xl:p-8 hover:${pTheme.borderLight} transition-all duration-500`}>
-                                        <div className="aspect-video mb-6 rounded-2xl overflow-hidden bg-neutral-900 border border-white/5 relative">
+                                    <article key={p.github} className="h-full flex flex-col group rounded-2xl border border-white/10 bg-neutral-950/70 p-4 sm:p-5 hover:border-blue-500/35 transition-colors">
+                                        <div className="aspect-video mb-5 rounded-xl overflow-hidden bg-neutral-900 border border-white/10 relative">
                                             <img
                                                 src={p.image}
                                                 alt={p.name}
-                                                className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 scale-105 group-hover:scale-100"
+                                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                 onError={(e) => {
                                                     (e.target as HTMLImageElement).src = `https://opengraph.githubassets.com/1/ChamikaShashipriya99/${encodeURIComponent(p.slug)}`;
                                                 }}
                                             />
-                                            <div className={`absolute inset-0 ${pTheme.bgLight} group-hover:bg-transparent transition-colors`} />
                                         </div>
 
-                                        <h3 className="text-lg md:text-xl font-bold text-white mb-2 capitalize line-clamp-1">{p.name}</h3>
-                                        <p className="text-gray-400 text-xs md:text-sm mb-6 flex-grow line-clamp-2 opacity-80">{p.description}</p>
+                                        <h3 className="text-lg font-bold text-white mb-2 line-clamp-1">{p.name}</h3>
+                                        <p className="text-gray-400 text-sm mb-5 flex-grow line-clamp-2 leading-relaxed">{p.description}</p>
 
-                                        <div className="flex flex-wrap gap-2 mb-6">
+                                        <div className="flex flex-wrap gap-2 mb-5">
                                             {p.tech.map(t => (
-                                                <span key={t} className={`text-[10px] font-mono ${pTheme.text} px-2 py-1 rounded ${pTheme.bgLight} border ${pTheme.borderLight}`}>
+                                                <span key={t} className={`text-[11px] font-mono ${pTheme.text} px-2.5 py-1 rounded-md ${pTheme.bgLight} border ${pTheme.borderLight}`}>
                                                     {t}
                                                 </span>
                                             ))}
                                         </div>
 
-                                        <div className="flex flex-col gap-4 pt-4 border-t border-white/5">
+                                        <div className="flex flex-col gap-3.5 pt-4 border-t border-white/10">
                                             <div className="flex items-center gap-4">
-                                                <a href={p.github} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors flex items-center gap-2 text-xs font-medium">
+                                                <a href={p.github} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors flex items-center gap-2 text-xs font-medium">
                                                     <FaGithub /> Source
                                                 </a>
                                                 {p.live !== p.github && (
-                                                    <a href={p.live} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors flex items-center gap-2 text-xs font-medium">
+                                                    <a href={p.live} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors flex items-center gap-2 text-xs font-medium">
                                                         <FaExternalLinkAlt /> Live
                                                     </a>
                                                 )}
                                             </div>
                                             <a
                                                 href={`/project/${encodeURIComponent(p.slug)}`}
-                                                className={`w-full py-3 ${pTheme.bgLight} border ${pTheme.borderLight} ${pTheme.text} rounded-xl text-xs font-bold uppercase tracking-widest text-center hover:${pTheme.bg} hover:text-white transition-all shadow-lg ${pTheme.glow}`}
+                                                className={`w-full py-2.5 ${pTheme.bgLight} border ${pTheme.borderLight} ${pTheme.text} rounded-xl text-xs font-semibold uppercase tracking-wider text-center hover:${pTheme.bg} hover:text-white transition-colors`}
                                             >
-                                                View Project Intel
+                                                View Project
                                             </a>
                                         </div>
-                                    </GlassCard>
+                                    </article>
                                 );
                             })}
                         </div>
@@ -452,30 +450,30 @@ export default function ProjectPageClient({ project, relatedProjects }: { projec
                 )}
             </div>
 
-            {/* Seamless Next Mission Footer */}
+            {/* Next Project Footer */}
             {relatedProjects.length > 0 && (() => {
                 const nextProject = relatedProjects[0];
                 const nextTheme = getTheme(nextProject.tech[0]);
                 return (
                     <a 
                         href={`/project/${encodeURIComponent(nextProject.slug)}`}
-                        className={`block relative mt-16 py-32 border-t border-white/5 overflow-hidden group`}
+                        className="block relative mt-16 py-28 border-t border-white/10 overflow-hidden group"
                     >
                         <div className="absolute inset-0 z-0 bg-black">
-                            <div className={`absolute inset-0 bg-gradient-to-t ${nextTheme.from} to-black opacity-0 group-hover:opacity-40 transition-opacity duration-1000 z-10`} />
+                            <div className={`absolute inset-0 bg-gradient-to-t ${nextTheme.from} to-black opacity-0 group-hover:opacity-40 transition-opacity duration-700 z-10`} />
                             <img 
                                 src={nextProject.image}
                                 alt={nextProject.name}
-                                className="w-full h-full object-cover opacity-10 group-hover:opacity-30 group-hover:scale-105 transition-all duration-1000 blur-sm group-hover:blur-none grayscale group-hover:grayscale-0"
+                                className="w-full h-full object-cover opacity-15 group-hover:opacity-30 group-hover:scale-105 transition-all duration-700 blur-sm group-hover:blur-none"
                                 onError={(e) => {
                                     (e.target as HTMLImageElement).src = `https://opengraph.githubassets.com/1/ChamikaShashipriya99/${encodeURIComponent(nextProject.slug)}`;
                                 }}
                             />
                         </div>
                         <div className="relative z-20 max-w-4xl mx-auto px-6 text-center flex flex-col items-center">
-                            <p className="text-gray-500 font-mono text-sm uppercase tracking-[0.4em] mb-4">Proceed to Next Mission</p>
-                            <h2 className="text-4xl md:text-6xl lg:text-7xl font-black text-white uppercase tracking-tighter group-hover:scale-105 transition-transform duration-500 flex flex-wrap items-center justify-center gap-6">
-                                <span className="line-clamp-1">{nextProject.name}</span> <span className={`${nextTheme.text} transition-all group-hover:translate-x-6 duration-500`}>➔</span>
+                            <p className="text-gray-400 font-mono text-xs uppercase tracking-[0.3em] mb-4">Next Project</p>
+                            <h2 className="text-3xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-tighter group-hover:scale-105 transition-transform duration-500 flex flex-wrap items-center justify-center gap-5">
+                                <span className="line-clamp-1">{nextProject.name}</span> <span className={`${nextTheme.text} transition-transform group-hover:translate-x-3 duration-500`}>→</span>
                             </h2>
                         </div>
                     </a>

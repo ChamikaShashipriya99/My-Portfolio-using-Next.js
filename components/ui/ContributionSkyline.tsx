@@ -124,14 +124,14 @@ export default function ContributionSkyline() {
 
     return (
         <section ref={sectionRef} id="skyline" className="py-12 sm:py-16 5xl:py-20 relative overflow-hidden bg-black/30 border-y border-white/5">
-            <span aria-hidden="true" className="pointer-events-none absolute top-8 right-6 text-[10rem] md:text-[18rem] font-black leading-none tracking-tighter text-white/[0.03]">05</span>
+            <span aria-hidden="true" className="pointer-events-none absolute top-8 right-6 text-[10rem] md:text-[18rem] font-black leading-none tracking-tighter text-white/[0.03]">06</span>
             <div className="container mx-auto px-6 relative z-10">
                 <div className="flex flex-wrap justify-between items-end gap-6 mb-12">
                     <div className="space-y-4">
                         <p className="font-mono text-xs uppercase tracking-[0.3em] text-blue-400">Consistency, one day at a time</p>
                         <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tighter uppercase text-white">Contribution <span className="text-blue-500">Orbit</span></h2>
                         <div className="w-24 h-1.5 rounded-full bg-blue-600" />
-                        <p className="font-mono text-xs text-gray-500 uppercase tracking-[0.2em]">A year of GitHub activity, in a new perspective</p>
+                        <p className="font-mono text-xs text-gray-400 uppercase tracking-[0.2em]">A year of GitHub activity, in a new perspective</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <label htmlFor="contribution-year" className="flex items-center gap-3 font-mono text-xs text-gray-400">
@@ -140,7 +140,7 @@ export default function ContributionSkyline() {
                                 {Array.from({ length: currentYear - 2022 }, (_, index) => currentYear - index).map(option => <option key={option} value={option}>{option}</option>)}
                             </select>
                         </label>
-                    {data && <span className={`rounded-full border px-4 py-2 font-mono text-[10px] uppercase tracking-widest ${source === 'github' ? 'border-blue-500/30 text-blue-300 bg-blue-500/10' : 'border-amber-500/30 text-amber-300 bg-amber-500/10'}`}>{source === 'github' ? 'GitHub data · cached up to 24h' : 'Data unavailable'}</span>}
+                    {data && <span className={`rounded-full border px-4 py-2 font-mono text-[11px] uppercase tracking-widest ${source === 'github' ? 'border-blue-500/30 text-blue-300 bg-blue-500/10' : 'border-amber-500/30 text-amber-300 bg-amber-500/10'}`}>{source === 'github' ? 'GitHub data · cached up to 24h' : 'Data unavailable'}</span>}
                     </div>
                 </div>
 
@@ -188,7 +188,7 @@ export default function ContributionSkyline() {
                                     <text x="260" y="292" textAnchor="middle" fill="#6b7280" fontSize="10" fontFamily="monospace">{displayDay ? formatDate(displayDay.date) : 'Every day leaves a mark'}</text>
 
                                 </svg>
-                                <div className="flex justify-center items-center gap-2 text-[10px] text-gray-500 font-mono mt-2">
+                                <div className="flex justify-center items-center gap-2 text-[11px] text-gray-400 font-mono mt-2">
                                     <span>Less</span>{palette.map(color => <span key={color} className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />)}<span>More</span>
                                 </div>
                                 <button type="button" onClick={() => { setSelected(null); setReplay(value => value + 1); }} className="flex items-center gap-2 mx-auto mt-6 text-xs text-gray-400 hover:text-blue-300 transition-colors focus-visible:outline focus-visible:outline-blue-400 rounded px-3 py-2"><RefreshCw size={13} /> Replay animation</button>
@@ -199,18 +199,18 @@ export default function ContributionSkyline() {
                                     <div className="flex items-center gap-2 font-mono text-xs tracking-widest uppercase text-blue-400"><Activity size={16} /> The activity behind the work</div>
                                     <p className="text-6xl sm:text-7xl font-black tracking-tighter text-white mt-5">{data.totalContributions.toLocaleString()}<span className="text-blue-500">.</span></p>
                                     <p className="text-gray-400 mt-2">contributions in {year}{year === currentYear ? ' · year to date' : ''}</p>
-                                    {first && last && <p className="font-mono text-[10px] text-gray-500 mt-3">{formatDate(first)} — {formatDate(last)}</p>}
+                                    {first && last && <p className="font-mono text-[11px] text-gray-400 mt-3">{formatDate(first)} — {formatDate(last)}</p>}
                                 </div>
                                 <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4" aria-live="polite">
-                                    <p className="text-[10px] font-mono uppercase tracking-widest text-blue-400">Year comparison</p>
+                                    <p className="text-[11px] font-mono uppercase tracking-widest text-blue-300">Year comparison</p>
                                     <p className="text-sm text-gray-300 mt-2">
                                         {year === 2023 ? 'Comparisons start with 2024; history begins in 2023.' : comparisonLoading ? 'Loading previous year…' : source !== 'github' || difference === null ? 'Comparison unavailable — requires real GitHub data for both years.' : difference === 0 ? 'No change from ' + (year - 1) + '.' : (difference > 0 ? '↑ ' : '↓ ') + Math.abs(difference).toLocaleString() + (difference > 0 ? ' more' : ' fewer') + ' contributions than ' + (year - 1) + (percent ? ' (' + percent + '%)' : '')}
                                     </p>
-                                    {year > 2023 && <p className="text-[10px] text-gray-500 mt-2">{year === currentYear ? 'Same period: January 1 through ' + (last ? formatDate(last).replace(', ' + year, '') : 'today') + ' in each year.' : 'Full calendar years compared.'}</p>}
+                                    {year > 2023 && <p className="text-[11px] text-gray-400 mt-2">{year === currentYear ? 'Same period: January 1 through ' + (last ? formatDate(last).replace(', ' + year, '') : 'today') + ' in each year.' : 'Full calendar years compared.'}</p>}
                                 </div>
                                 <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 min-h-[110px]" aria-live="polite">
                                     <div className="flex items-center justify-between gap-3">
-                                        <p className="text-[10px] font-mono uppercase tracking-widest text-blue-400">Selected day</p>
+                                        <p className="text-[11px] font-mono uppercase tracking-widest text-blue-300">Selected day</p>
                                         {pinned && <button type="button" className="text-xs text-gray-400 hover:text-white" onClick={() => { setPinned(null); setSelected(null); }}>Clear</button>}
                                     </div>
                                     {pinned ? <div className="mt-3"><p className="text-sm text-white">{formatDate(pinned.date)}</p><p className="text-gray-400 text-sm mt-1"><span className="text-white font-bold">{pinned.contributionCount.toLocaleString()}</span> {pinned.contributionCount === 1 ? 'contribution' : 'contributions'}</p></div> : <p className="text-sm text-gray-500 mt-3">Click or tap a tile to keep its date and contribution count here.</p>}
@@ -219,7 +219,7 @@ export default function ContributionSkyline() {
                                     {[{ icon: CalendarDays, value: stats.active, label: 'Active days' }, { icon: Flame, value: stats.longest, label: 'Day streak', detail: 'Longest consecutive streak' }, { icon: Activity, value: stats.peak, label: 'Best day', detail: 'Most contributions in a day' }].map(stat => <div key={stat.label} title={stat.detail}>
                                         <stat.icon size={16} className="text-blue-400 mb-3" />
                                         <div className="text-2xl sm:text-3xl text-white font-bold">{stat.value}</div>
-                                        <div className="text-[10px] sm:text-xs text-gray-500 mt-1">{stat.label}</div>
+                                        <div className="text-[11px] sm:text-xs text-gray-400 mt-1">{stat.label}</div>
                                     </div>)}
                                 </div>
                                 <p className="text-sm leading-relaxed text-gray-400 max-w-sm">Each tile is a day. Follow the weeks clockwise from the right; the seven rings run from Sunday inside to Saturday outside. Brighter greens mark busier days. Hover, focus, or tap a tile to explore.</p>

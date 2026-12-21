@@ -1,60 +1,31 @@
 'use client';
 
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { FaWhatsapp } from 'react-icons/fa';
 
 export default function FloatingWhatsApp() {
-    const [showTooltip, setShowTooltip] = React.useState(false);
-
-    React.useEffect(() => {
-        const timer = setTimeout(() => setShowTooltip(true), 5000);
-        const hideTimer = setTimeout(() => setShowTooltip(false), 10000);
-        return () => {
-            clearTimeout(timer);
-            clearTimeout(hideTimer);
-        };
-    }, []);
-
     return (
-        <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[80] flex flex-col items-end gap-2">
-            <AnimatePresence>
-                {showTooltip && (
-                    <motion.div
-                        initial={{ opacity: 0, x: 20, scale: 0.8 }}
-                        animate={{ opacity: 1, x: 0, scale: 1 }}
-                        exit={{ opacity: 0, x: 20, scale: 0.8 }}
-                        className="bg-black/80 text-white text-[10px] uppercase tracking-widest px-4 py-2 rounded-2xl backdrop-blur-xl border border-white/10 shadow-2xl mb-2 whitespace-nowrap hidden md:block"
-                    >
-                        Need help? <span className="text-[#25D366] font-bold">Chat with me</span>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
+        <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[80] flex flex-col items-end">
             <motion.a
                 href="https://wa.me/94750471511"
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="Chat on WhatsApp (opens in a new tab)"
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                transition={{ 
-                    delay: 1, 
-                    type: 'spring', 
-                    stiffness: 260, 
-                    damping: 20 
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{
+                    delay: 0.6,
+                    type: 'spring',
+                    stiffness: 260,
+                    damping: 22,
                 }}
-                className="group relative w-14 h-14 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-[0_10px_30px_rgba(37,211,102,0.3)] hover:shadow-[0_15px_40px_rgba(37,211,102,0.5)] transition-all"
+                className="relative w-14 h-14 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_28px_rgba(37,211,102,0.35)] transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-4"
                 title="Chat on WhatsApp"
             >
-                {/* Ripple Effect Animation */}
-                <span className="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-20" />
-                
-                <FaWhatsapp size={32} className="relative z-10" />
-                
-                {/* Mobile Notification Dot */}
-                <span className="absolute top-0 right-0 w-4 h-4 bg-red-500 border-2 border-white rounded-full" />
+                <FaWhatsapp size={28} aria-hidden="true" />
             </motion.a>
         </div>
     );

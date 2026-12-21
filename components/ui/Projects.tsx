@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
-import GlassCard from './GlassCard';
 import { FaGithub, FaExternalLinkAlt } from 'react-icons/fa';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -21,22 +21,22 @@ interface Project {
 }
 
 const ProjectSkeleton = () => (
-    <GlassCard className="h-full flex flex-col p-4 3xl:p-8 animate-pulse">
-        <div className="aspect-video mb-6 rounded-2xl bg-white/5 border border-white/5" />
-        <div className="h-7 w-2/3 bg-white/10 rounded-lg mb-4" />
-        <div className="space-y-2 mb-6">
+    <div className="h-full flex flex-col rounded-2xl border border-white/10 bg-neutral-950/70 p-4 sm:p-5 animate-pulse">
+        <div className="aspect-video mb-5 rounded-xl bg-white/5 border border-white/5" />
+        <div className="h-6 w-2/3 bg-white/10 rounded-lg mb-3" />
+        <div className="space-y-2 mb-5">
             <div className="h-4 w-full bg-white/5 rounded-lg" />
             <div className="h-4 w-5/6 bg-white/5 rounded-lg" />
         </div>
-        <div className="flex gap-2 mb-8">
+        <div className="flex gap-2 mb-6">
             <div className="h-6 w-12 bg-blue-500/5 rounded border border-white/5" />
             <div className="h-6 w-16 bg-blue-500/5 rounded border border-white/5" />
         </div>
-        <div className="mt-auto pt-6 border-t border-white/5 space-y-4">
+        <div className="mt-auto pt-4 border-t border-white/10 space-y-3">
             <div className="h-4 w-24 bg-white/5 rounded-lg" />
-            <div className="h-12 w-full bg-white/5 rounded-xl" />
+            <div className="h-11 w-full bg-white/5 rounded-xl" />
         </div>
-    </GlassCard>
+    </div>
 );
 
 export default function Projects() {
@@ -159,22 +159,23 @@ export default function Projects() {
 
     const noun = viewMode === 'featured' ? 'Featured Projects' : 'Repositories';
     const countLabel = loading
-        ? 'Syncing GitHub Core...'
+        ? 'Loading GitHub repositories...'
         : selectedLanguage === 'All'
             ? `Showing ${visibleProjects.length} of ${activePool.length} ${noun}`
             : `Showing ${visibleProjects.length} of ${filteredProjects.length} ${noun} (${selectedLanguage})`;
 
     return (
-        <section ref={sectionRef} id="projects" className="py-12 sm:py-16 5xl:py-20 relative">
+        <section ref={sectionRef} id="projects" aria-labelledby="projects-title" className="py-12 sm:py-16 5xl:py-20 relative overflow-hidden">
             <span aria-hidden="true" className="pointer-events-none select-none absolute bottom-8 right-6 font-black text-white opacity-[0.03] text-[8rem] sm:text-[10rem] md:text-[14rem] lg:text-[18rem] leading-none tracking-tighter">04</span>
-            <div className="container mx-auto px-6">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
-                    <div className="space-y-4">
-                        <h2 className="text-3xl sm:text-5xl lg:text-6xl 3xl:text-7xl font-black text-white tracking-tighter uppercase leading-tight">
-                            Project <span className="text-blue-500">Inventory</span>
+            <div className="container mx-auto px-6 relative">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-6">
+                    <div className="space-y-3">
+                        <p className="font-mono text-xs uppercase tracking-[0.25em] text-blue-400">Selected work</p>
+                        <h2 id="projects-title" className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tighter uppercase leading-tight">
+                            My <span className="text-blue-500">Projects</span>
                         </h2>
-                        <div className="h-1.5 w-24 bg-blue-600 rounded-full" />
-                        <p className="text-gray-500 font-mono text-xs md:text-sm 3xl:text-base uppercase tracking-[0.4em]">
+                        <div className="h-1 w-24 bg-blue-600 rounded-full" />
+                        <p className="text-gray-400 font-mono text-xs uppercase tracking-[0.2em]">
                             {countLabel}
                         </p>
                     </div>
@@ -183,7 +184,7 @@ export default function Projects() {
                         <div
                             role="tablist"
                             aria-label="Project collection view"
-                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 shrink-0"
+                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-neutral-950/70 p-1 shrink-0"
                         >
                             {(
                                 [
@@ -211,8 +212,8 @@ export default function Projects() {
                                     >
                                         <span>{tab.label}</span>
                                         <span
-                                            className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                                                isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-gray-400'
+                                            className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] ${
+                                                isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-gray-300'
                                             }`}
                                         >
                                             {tab.count}
@@ -226,32 +227,33 @@ export default function Projects() {
 
                 {/* ── Language Filter Tabs ── */}
                 {!loading && languages.length > 1 && (
-                    <div className="flex items-center gap-3 overflow-x-auto pb-6 mb-12 select-none -mx-6 px-6 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                    <div className="flex items-center gap-2.5 overflow-x-auto pb-4 mb-10 select-none -mx-6 px-6 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                         {languages.map((lang) => {
                             const isActive = selectedLanguage === lang;
                             return (
                                 <button
                                     key={lang}
+                                    type="button"
                                     onClick={() => {
                                         setSelectedLanguage(lang);
                                         setDisplayCount(12);
                                     }}
-                                    className={`relative px-5 py-2.5 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-300 flex items-center gap-2 shrink-0 border ${
+                                    className={`relative px-4 py-2 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-300 flex items-center gap-2 shrink-0 border cursor-pointer ${
                                         isActive
-                                            ? 'text-white border-blue-500/30 shadow-lg shadow-blue-500/10'
-                                            : 'text-gray-400 border-white/5 bg-white/5 hover:text-white hover:border-white/10'
+                                            ? 'text-white border-blue-500/40 shadow-lg shadow-blue-500/10'
+                                            : 'text-gray-300 border-white/10 bg-neutral-950/60 hover:text-white hover:border-white/20'
                                     }`}
                                 >
                                     {isActive && (
                                         <motion.div
                                             layoutId="activeProjectFilter"
-                                            className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full -z-10"
+                                            className="absolute inset-0 bg-blue-600 rounded-full -z-10"
                                             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                                         />
                                     )}
                                     <span>{lang}</span>
-                                    <span className={`text-[10px] font-mono rounded-full px-1.5 py-0.5 ${
-                                        isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-gray-400'
+                                    <span className={`text-[11px] font-mono rounded-full px-1.5 py-0.5 ${
+                                        isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-gray-300'
                                     }`}>
                                         {counts[lang]}
                                     </span>
@@ -261,86 +263,96 @@ export default function Projects() {
                     </div>
                 )}
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 5xl:grid-cols-5 2k:grid-cols-6 gap-6 md:gap-8 3xl:gap-12">
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 5xl:grid-cols-5 2k:grid-cols-6 gap-6">
                     <AnimatePresence>
                         {loading ? (
-                            // Render Skeletons
-                            Array.from({ length: 8 }).map((_, i) => (
+                            Array.from({ length: 6 }).map((_, i) => (
                                 <motion.div
                                     key={`skeleton-${i}`}
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.5, delay: i * 0.1 }}
+                                    transition={{ duration: 0.35, delay: i * 0.05 }}
                                 >
                                     <ProjectSkeleton />
                                 </motion.div>
                             ))
                         ) : (
-                            // Render Actual Projects
                             visibleProjects.map((project) => (
                                 <motion.div
                                     key={project.slug}
                                     layout
-                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    initial={{ opacity: 0, scale: 0.96 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    exit={{ opacity: 0, scale: 0.9 }}
-                                    transition={{ duration: 0.4 }}
+                                    exit={{ opacity: 0, scale: 0.96 }}
+                                    transition={{ duration: 0.3 }}
                                 >
-                                    <GlassCard className="h-full flex flex-col group p-4 3xl:p-8">
-                                        <div className="aspect-video mb-6 rounded-2xl overflow-hidden bg-neutral-900 border border-white/5 relative">
+                                    <article className="h-full flex flex-col rounded-2xl border border-white/10 bg-neutral-950/70 hover:border-blue-500/35 transition-colors p-4 sm:p-5 group">
+                                        <Link
+                                            href={`/project/${encodeURIComponent(project.slug)}`}
+                                            aria-label={`View ${project.title}`}
+                                            className="block aspect-video mb-5 rounded-xl overflow-hidden bg-neutral-900 border border-white/10 relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
+                                        >
                                             <Image
                                                 unoptimized={/^https?:/.test(project.image)}
                                                 src={project.image}
                                                 fill
                                                 sizes="(max-width: 639px) calc(100vw - 80px), (max-width: 1023px) 45vw, 30vw"
                                                 alt={project.title}
-                                                className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 scale-105 group-hover:scale-100"
+                                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                 onError={(e) => {
                                                     const image = e.currentTarget;
                                                     if (image.dataset.fallback) return;
-                                                    image.dataset.fallback = 'true'; image.removeAttribute('srcset');
+                                                    image.dataset.fallback = 'true';
+                                                    image.removeAttribute('srcset');
                                                     image.src = '/project-placeholder.svg';
                                                 }}
                                             />
-                                            <div className="absolute inset-0 bg-blue-500/10 group-hover:bg-transparent transition-colors" />
                                             {project.featured && (
-                                                <span className="absolute top-3 left-3 rounded-full border border-blue-400/30 bg-black/75 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-blue-300 backdrop-blur-md">
+                                                <span className="absolute top-3 left-3 rounded-full border border-blue-400/35 bg-black/80 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-300 backdrop-blur-md">
                                                     Featured
                                                 </span>
                                             )}
-                                        </div>
+                                        </Link>
 
-                                        <h3 className="text-lg md:text-xl 3xl:text-2xl font-bold text-white mb-2">{project.title}</h3>
-                                        <p className="text-gray-400 text-xs md:text-sm 3xl:text-lg mb-6 flex-grow line-clamp-3 opacity-80">{project.description}</p>
+                                        <h3 className="text-lg font-bold text-white mb-2 leading-snug">
+                                            <Link
+                                                href={`/project/${encodeURIComponent(project.slug)}`}
+                                                className="hover:text-blue-300 transition-colors focus-visible:outline focus-visible:outline-blue-400 rounded"
+                                            >
+                                                {project.title}
+                                            </Link>
+                                        </h3>
+                                        <p className="text-gray-400 text-sm leading-relaxed mb-5 flex-grow line-clamp-3">{project.description}</p>
 
-                                        <div className="flex flex-wrap gap-2 mb-6">
+                                        <div className="flex flex-wrap gap-2 mb-5">
                                             {project.tech.map(t => (
-                                                <span key={t} className="text-[10px] 3xl:text-xs font-mono text-blue-400 px-2 py-1 rounded bg-blue-400/10 border border-blue-400/20">
+                                                <span key={t} className="text-[11px] font-mono text-blue-300 px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-500/20">
                                                     {t}
                                                 </span>
                                             ))}
                                         </div>
 
-                                        <div className="flex flex-col gap-4 pt-4 border-t border-white/5">
+                                        <div className="flex flex-col gap-3.5 pt-4 border-t border-white/10">
                                             <div className="flex items-center gap-4">
-                                                <a href={project.github} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors flex items-center gap-2 text-xs md:text-sm 3xl:text-base font-medium">
-                                                    <FaGithub /> Source
+                                                <a href={project.github} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs font-medium">
+                                                    <FaGithub aria-hidden="true" /> Source
                                                 </a>
                                                 {project.link !== project.github && (
-                                                    <a href={project.link} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors flex items-center gap-2 text-xs md:text-sm 3xl:text-base font-medium">
-                                                        <FaExternalLinkAlt /> Live
+                                                    <a href={project.link} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs font-medium">
+                                                        <FaExternalLinkAlt aria-hidden="true" /> Live Demo
                                                     </a>
                                                 )}
                                             </div>
                                             <button
+                                                type="button"
                                                 onClick={() => setSelectedSlug(project.slug)}
-                                                className="w-full py-3 px-2 bg-blue-600/10 border border-blue-600/20 text-blue-500 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-widest text-center hover:bg-blue-600 hover:text-white transition-all break-words cursor-pointer"
+                                                className="w-full py-2.5 px-3 bg-blue-600/10 border border-blue-500/25 text-blue-300 rounded-xl text-xs font-semibold uppercase tracking-wider text-center hover:bg-blue-600 hover:text-white transition-colors cursor-pointer"
                                             >
-                                                View Project Intel
+                                                Quick Preview
                                             </button>
                                         </div>
-                                    </GlassCard>
+                                    </article>
                                 </motion.div>
                             ))
                         )}
@@ -351,11 +363,12 @@ export default function Projects() {
                     <motion.div
                         initial={{ opacity: 0 }}
                         whileInView={{ opacity: 1 }}
-                        className="mt-16 md:mt-24 text-center"
+                        className="mt-12 text-center"
                     >
                         <button
+                            type="button"
                             onClick={() => setDisplayCount(filteredProjects.length)}
-                            className="px-8 py-4 md:px-12 md:py-6 glassmorphism border-white/10 text-white font-bold uppercase tracking-widest text-xs md:text-sm 3xl:text-lg hover:bg-white hover:text-black transition-all transform hover:scale-105 active:scale-95 shadow-2xl"
+                            className="px-8 py-3.5 rounded-xl border border-white/15 bg-neutral-950/70 text-white font-semibold uppercase tracking-widest text-xs hover:bg-white hover:text-black transition-colors cursor-pointer"
                         >
                             Load {filteredProjects.length - displayCount} More Projects ↓
                         </button>

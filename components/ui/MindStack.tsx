@@ -4,8 +4,9 @@ import mindStackPoster from '@/public/images/MindStack.png';
 
 export default function MindStack() {
     return (
-        <section id="services" aria-labelledby="mindstack-title" className="relative scroll-mt-24 py-12 sm:py-16 5xl:py-20">
-            <div className="container mx-auto px-6">
+        <section id="services" aria-labelledby="mindstack-title" className="relative scroll-mt-24 py-12 sm:py-16 5xl:py-20 overflow-hidden">
+            <span aria-hidden="true" className="pointer-events-none select-none absolute bottom-8 right-6 font-black text-white/[0.03] text-[8rem] sm:text-[10rem] md:text-[14rem] lg:text-[18rem] leading-none tracking-tighter">05</span>
+            <div className="container mx-auto px-6 relative">
                 <div className="mx-auto grid max-w-4xl items-center gap-8 border-y border-white/10 py-8 md:grid-cols-[minmax(0,1fr)_17rem] md:gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:py-10">
                     <div className="min-w-0">
                         <p className="mb-3 font-mono text-xs uppercase tracking-[0.25em] text-blue-400">Portfolio services</p>

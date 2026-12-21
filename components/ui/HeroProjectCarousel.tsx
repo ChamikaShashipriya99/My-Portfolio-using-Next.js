@@ -82,7 +82,7 @@ export default function HeroProjectCarousel() {
         onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
         onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}
         onKeyDown={event => { if (event.target !== event.currentTarget || projects.length < 2) return; if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1); } if (event.key === 'ArrowRight') { event.preventDefault(); move(1); } }} tabIndex={0}
-        className="hero-project-carousel relative isolate w-full max-w-[560px] mx-auto py-2 focus-visible:outline focus-visible:outline-blue-400 rounded-[2rem]">
+        className="hero-project-carousel relative isolate w-full max-w-[560px] mx-auto rounded-3xl border border-white/10 bg-neutral-950/60 backdrop-blur-md p-4 sm:p-5 shadow-2xl shadow-black/40 focus-visible:outline focus-visible:outline-blue-400">
         <div className="relative">
         <div className="flex items-center justify-between px-2 py-4">
             <span className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-blue-300"><span className="h-1.5 w-1.5 rounded-full bg-blue-400" /> Project highlights</span>

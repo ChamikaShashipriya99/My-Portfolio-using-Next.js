@@ -75,7 +75,7 @@ export default function About() {
                             </button>)}
                         </div>
 
-                        {tabs.map(tab => <div key={tab.id} role="tabpanel" id={`about-panel-${tab.id}`} aria-labelledby={`about-tab-${tab.id}`} hidden={activeTab !== tab.id} tabIndex={0} className="h-[480px] sm:h-[500px] lg:h-[520px] overflow-y-auto overscroll-contain p-5 sm:p-8 focus-visible:outline focus-visible:outline-blue-400 focus-visible:outline-offset-[-2px]">
+                        {tabs.map(tab => <div key={tab.id} role="tabpanel" id={`about-panel-${tab.id}`} aria-labelledby={`about-tab-${tab.id}`} hidden={activeTab !== tab.id} tabIndex={0} className="min-h-[340px] lg:min-h-[420px] p-5 sm:p-8 focus-visible:outline focus-visible:outline-blue-400 focus-visible:outline-offset-[-2px]">
                             {tab.id === 'story' ? <div className="space-y-5 text-sm sm:text-base leading-relaxed text-gray-400">
                                 <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">A practical mindset.<br /><span className="text-blue-400">A new way to build.</span></h3>
                                 <p>I’m Chamika, a Sri Lanka–based full-stack developer studying Information Technology at SLIIT. Before software development, I trained and worked in automobile motor mechanics.</p>
@@ -84,7 +84,7 @@ export default function About() {
                                 <a href="#experience" className="inline-flex items-center gap-2 text-blue-300 hover:text-white focus-visible:outline focus-visible:outline-blue-400 rounded">Explore my experience <ArrowUpRight aria-hidden="true" size={16} /></a>
                             </div> : tab.id === 'approach' ? <div><h3 className="text-2xl font-bold text-white mb-6">How I approach a project</h3><ol className="space-y-6">{approach.map(step => <li key={step.number} className="flex gap-4"><span aria-hidden="true" className="font-mono text-xs text-blue-400 pt-1">{step.number}</span><div><h4 className="text-sm sm:text-base font-semibold text-gray-100">{step.title}</h4><p className="text-sm leading-relaxed text-gray-400 mt-2">{step.text}</p></div></li>)}</ol></div> : <div><h3 className="sr-only">Developer profile in JSON format</h3><pre className="whitespace-pre-wrap break-words font-mono text-[11px] sm:text-xs leading-loose text-blue-200">{JSON.stringify(profile, null, 2)}</pre></div>}
                         </div>)}
-                        <div aria-hidden="true" className="border-t border-white/5 px-5 py-3 flex items-center justify-between gap-3 font-mono text-[9px] text-gray-500"><span>{activeTab === 'json' ? 'JSON · UTF-8' : 'CHAMIKA / PROFILE'}</span><span className="flex items-center gap-1.5"><Check size={11} className="text-blue-400" /> {activeTab === 'json' ? 'Developer view' : 'Personal perspective'}</span></div>
+                        <div aria-hidden="true" className="border-t border-white/5 px-5 py-3 flex items-center justify-between gap-3 font-mono text-[11px] text-gray-400"><span>{activeTab === 'json' ? 'JSON · UTF-8' : 'CHAMIKA / PROFILE'}</span><span className="flex items-center gap-1.5"><Check size={12} className="text-blue-400" /> {activeTab === 'json' ? 'Developer view' : 'Personal perspective'}</span></div>
                     </motion.div>
                 </div>
             </div>

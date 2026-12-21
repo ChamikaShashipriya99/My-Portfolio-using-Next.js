@@ -18,7 +18,7 @@ export default function MainframeArcade() {
         wasActive.current = active;
     }, [active]);
     return <section id="arcade" aria-labelledby="arcade-title" className="py-12 sm:py-16 relative overflow-hidden bg-black/35">
-        <span aria-hidden="true" className="absolute bottom-8 right-6 text-[10rem] lg:text-[18rem] text-white/[0.03] font-black leading-none pointer-events-none">08</span>
+        <span aria-hidden="true" className="absolute bottom-8 right-6 text-[10rem] lg:text-[18rem] text-white/[0.03] font-black leading-none pointer-events-none">10</span>
         <div className="container mx-auto px-6 max-w-5xl relative">
             <div className="mb-8 sm:mb-10">
                 <p className="font-mono text-xs uppercase tracking-[0.25em] text-blue-400 mb-3">A small break from the serious stuff</p>

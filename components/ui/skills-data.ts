@@ -5,13 +5,14 @@ import {
     SiXampp, SiGit, SiGithub, SiNpm, SiFigma, SiCanva,
     SiCisco, SiTrello, SiNodemon, SiApachetomcat, SiReact, SiNodedotjs,
     SiExpress, SiBootstrap, SiTailwindcss, SiDotnet, SiSpringboot,
-    SiJsonwebtokens, SiCodeigniter, SiWordpress, SiNextdotjs
+    SiJsonwebtokens, SiCodeigniter, SiWordpress, SiNextdotjs, SiTypescript
 } from 'react-icons/si';
 import { FaJava, FaServer, FaDatabase } from 'react-icons/fa';
 const originalCategories = [
     {
         title: "Programming Languages",
         skills: [
+            { name: "TypeScript", icon: SiTypescript, color: "#3178C6" },
             { name: "JavaScript", icon: SiJavascript, color: "#F7DF1E" },
             { name: "Java", icon: FaJava, color: "#007396" },
             { name: "Python", icon: SiPython, color: "#3776AB" },
@@ -71,14 +72,14 @@ export interface Skill { name: string; icon: IconType; color: string }
 const all: Skill[] = originalCategories.flatMap(category => category.skills);
 const group = (names: string[]) => names.map(name => all.find(skill => skill.name === name)!).filter(Boolean);
 export const skillCategories = [
-    { title: 'Frontend', description: 'Responsive layouts and interactive web interfaces.', skills: group(['React', 'Next.js', 'JavaScript', 'HTML5', 'CSS3', 'Tailwind', 'Bootstrap']) },
+    { title: 'Frontend', description: 'Responsive layouts and interactive web interfaces.', skills: group(['React', 'Next.js', 'TypeScript', 'JavaScript', 'HTML5', 'CSS3', 'Tailwind', 'Bootstrap']) },
     { title: 'Backend', description: 'Server-side applications, API development, and authentication.', skills: group(['Node.js', 'Express.js', 'PHP', '.NET', 'Spring', 'CodeIgniter', 'JWT', 'WordPress']) },
     { title: 'Databases', description: 'Store, organise, and query application data.', skills: group(['MongoDB', 'MySQL', 'MS SQL Server']) },
     { title: 'Mobile', description: 'Native Android application development.', skills: group(['Kotlin']) },
     { title: 'Languages', description: 'Additional programming languages in my toolkit.', skills: group(['Java', 'Python', 'C', 'C++', 'C#']) },
     { title: 'Tools', description: 'Version control, design, and local development workflows.', skills: group(['Git', 'GitHub', 'NPM', 'Figma', 'Canva', 'Cisco', 'Trello', 'Nodemon', 'Apache Tomcat', 'XAMPP', 'WAMP']) }
 ];
-export const mainStack = group(['MongoDB', 'Express.js', 'React', 'Node.js']);
+export const mainStack = group(['Next.js', 'TypeScript', 'React', 'Node.js', 'Express.js', 'MongoDB']);
 const pawTracker = 'PawTracker_Oniline-Pet-Care-Management-System';
 // Explicit mappings use project descriptions, source configuration, and the supplied CV.
 export const skillEvidence: Record<string, { slug: string; title: string }[]> = {
@@ -86,7 +87,8 @@ export const skillEvidence: Record<string, { slug: string; title: string }[]> = 
     'Express.js': [{ slug: pawTracker, title: 'PawTracker — pet care management' }],
     'React': [{ slug: pawTracker, title: 'PawTracker — pet care management' }, { slug: 'My-Portfolio-using-Next.js', title: 'This portfolio' }],
     'Node.js': [{ slug: pawTracker, title: 'PawTracker — pet care management' }],
-    'Next.js': [{ slug: 'My-Portfolio-using-Next.js', title: 'This portfolio' }],
+    'Next.js': [{ slug: 'My-Portfolio-using-Next.js', title: 'This portfolio' }, { slug: 'YAMAHA-MT15-Service-Recoard-Holding-WebSite', title: 'Yamaha MT-15 Service Record Tracker' }],
+    'TypeScript': [{ slug: 'My-Portfolio-using-Next.js', title: 'This portfolio' }, { slug: 'YAMAHA-MT15-Service-Recoard-Holding-WebSite', title: 'Yamaha MT-15 Service Record Tracker' }],
     'Tailwind': [{ slug: 'My-Portfolio-using-Next.js', title: 'This portfolio' }],
     'PHP': [{ slug: 'DoRegister-Pluging-for-WordPress-', title: 'DoRegister — registration plugin' }],
     'WordPress': [{ slug: 'DoRegister-Pluging-for-WordPress-', title: 'DoRegister — registration plugin' }],

@@ -22,6 +22,6 @@ export default function Home() {
     };
     return <main className="relative min-h-screen">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-        <HomeShell><Hero /><About /><SkillsMarquee /><Projects /><MindStack /><ContributionSkyline /><Experience /><Contact /><MainframeArcade /><BusinessCard /><Footer /></HomeShell>
+        <HomeShell><Hero /><About /><SkillsMarquee /><Projects /><MindStack /><ContributionSkyline /><Experience /><Contact /><BusinessCard /><MainframeArcade /><Footer /></HomeShell>
     </main>;
 }

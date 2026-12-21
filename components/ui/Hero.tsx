@@ -16,7 +16,7 @@ export default function Hero() {
 
     return (
         <MotionConfig reducedMotion="user">
-        <section id="home" className="hero-section relative min-h-[100svh] motion-reduce:[&_*]:animate-none flex items-center justify-center pt-36 sm:pt-40 pb-28 overflow-hidden">
+        <section id="home" className="hero-section relative min-h-[100svh] motion-reduce:[&_*]:animate-none flex items-center justify-center pt-28 sm:pt-32 lg:pt-36 pb-20 sm:pb-24 overflow-hidden">
             <span aria-hidden="true" className="pointer-events-none select-none absolute top-8 right-6 font-black text-white opacity-[0.03] text-[8rem] sm:text-[10rem] md:text-[14rem] lg:text-[18rem] leading-none tracking-tighter">01</span>
             {!reducedMotion && <StarField count={60} />}
 
@@ -187,7 +187,7 @@ export default function Hero() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1.6, duration: 0.8 }}
-                className="absolute bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-50 hover:opacity-90 transition-opacity cursor-pointer group"
+                className="hero-scroll-cue absolute bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-60 hover:opacity-100 transition-opacity cursor-pointer group"
                 onClick={() => document.getElementById('about')?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' })}
             >
                 <div className="w-6 h-10 border-2 border-white/60 rounded-full flex justify-center pt-1.5 group-hover:border-blue-400/80 transition-colors">

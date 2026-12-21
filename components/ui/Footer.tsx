@@ -10,9 +10,9 @@ const email = 'chamikashashipriya3@gmail.com';
 const links = [
     { name: 'Home', href: '#home' }, { name: 'About', href: '#about' },
     { name: 'Skills', href: '#skills' }, { name: 'Projects', href: '#projects' },
-    { name: 'Activity', href: '#skyline' }, { name: 'Experience', href: '#experience' },
-    { name: 'Contact', href: '#contact' }, { name: 'Arcade', href: '#arcade' },
-    { name: 'Business Card', href: '#business-card' },
+    { name: 'Services', href: '#services' }, { name: 'Activity', href: '#skyline' },
+    { name: 'Experience', href: '#experience' }, { name: 'Contact', href: '#contact' },
+    { name: 'Business Card', href: '#business-card' }, { name: 'Arcade', href: '#arcade' },
 ];
 const technologies = [
     { icon: SiNextdotjs, label: 'Next.js' }, { icon: SiReact, label: 'React' },
@@ -84,9 +84,9 @@ export default function Footer() {
                 <div className="min-w-0 md:col-span-2 xl:col-span-1">
                     <h2 className="text-xs font-semibold text-white uppercase tracking-widest mb-5">Get in touch</h2>
                     <dl className="space-y-4">
-                        <div><dt className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Email</dt><dd className="mt-1.5"><a href={`mailto:${email}`} className={`${linkClass} break-all`}>{email}</a><div className="flex flex-wrap gap-4 mt-2"><button type="button" onClick={copyEmail} className={`inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white ${focus}`}>{copyStatus === 'Email address copied.' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}Copy email</button><a href={`mailto:${email}`} className={`inline-flex items-center gap-1 text-xs text-blue-300 hover:text-white ${focus}`}>Open email app <ArrowUpRight size={13} aria-hidden="true" /></a></div><p role="status" aria-live="polite" className="text-xs text-gray-400 mt-2">{copyStatus}</p></dd></div>
-                        <div className="flex flex-wrap gap-x-8 gap-y-4"><div><dt className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Calls</dt><dd className="mt-1.5"><a href="tel:+94704120358" className={linkClass}>+94 70 412 0358</a></dd></div><div><dt className="text-[10px] font-mono uppercase tracking-widest text-gray-500">WhatsApp · separate number</dt><dd className="mt-1.5"><a href="https://wa.me/94750471511" target="_blank" rel="noopener noreferrer" className={linkClass}>+94 75 047 1511<span className="sr-only"> (opens in a new tab)</span></a></dd></div></div>
-                        <div><dt className="text-[10px] font-mono uppercase tracking-widest text-gray-500">Location</dt><dd className="text-sm text-gray-300 leading-relaxed mt-1.5">Ambalangoda &amp; Malabe, Sri Lanka</dd></div>
+                        <div><dt className="text-[11px] font-mono uppercase tracking-widest text-gray-400">Email</dt><dd className="mt-1.5"><a href={`mailto:${email}`} className={`${linkClass} break-all`}>{email}</a><div className="flex flex-wrap gap-4 mt-2"><button type="button" onClick={copyEmail} className={`inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white ${focus}`}>{copyStatus === 'Email address copied.' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}Copy email</button><a href={`mailto:${email}`} className={`inline-flex items-center gap-1 text-xs text-blue-300 hover:text-white ${focus}`}>Open email app <ArrowUpRight size={13} aria-hidden="true" /></a></div><p role="status" aria-live="polite" className="text-xs text-gray-400 mt-2">{copyStatus}</p></dd></div>
+                        <div className="flex flex-wrap gap-x-8 gap-y-4"><div><dt className="text-[11px] font-mono uppercase tracking-widest text-gray-400">Calls</dt><dd className="mt-1.5"><a href="tel:+94704120358" className={linkClass}>+94 70 412 0358</a></dd></div><div><dt className="text-[11px] font-mono uppercase tracking-widest text-gray-400">WhatsApp · separate number</dt><dd className="mt-1.5"><a href="https://wa.me/94750471511" target="_blank" rel="noopener noreferrer" className={linkClass}>+94 75 047 1511<span className="sr-only"> (opens in a new tab)</span></a></dd></div></div>
+                        <div><dt className="text-[11px] font-mono uppercase tracking-widest text-gray-400">Location</dt><dd className="text-sm text-gray-300 leading-relaxed mt-1.5">Ambalangoda &amp; Malabe, Sri Lanka</dd></div>
                     </dl>
                 </div>
             </div>
@@ -95,7 +95,7 @@ export default function Footer() {
                 <a href="#home" onClick={event => navigate(event, '#home')} className={`inline-flex items-center gap-2 text-xs text-gray-300 hover:text-white ${focus}`}>Back to top <ArrowUp size={14} aria-hidden="true" /></a>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-                <span className="text-[10px] uppercase tracking-widest text-gray-500">Built with</span>
+                <span className="text-[11px] uppercase tracking-widest text-gray-400">Built with</span>
                 <ul aria-label="Website technologies" className="flex flex-wrap items-center gap-3">{technologies.map(technology => <li key={technology.label} className="text-gray-400" title={technology.label}><technology.icon size={16} aria-hidden="true" /><span className="sr-only">{technology.label}</span></li>)}</ul>
             </div>
         </div>
