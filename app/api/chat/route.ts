@@ -1,66 +1,24 @@
-import { NextResponse } from 'next/server';
+import {
+    createRateLimiter,
+    getClientIp,
+    isAllowedOrigin,
+    noStoreJson,
+} from '@/lib/request-security';
 
 const MAX_BODY_BYTES = 16384;
 const MAX_MESSAGES_RECEIVED = 30;
 const MAX_HISTORY_SENT = 12;
 const MAX_MESSAGE_CHARS = 1000;
 const MAX_TOTAL_CHARS = 6000;
-
-const BURST_LIMIT = 5;
-const BURST_WINDOW_MS = 60_000;
-const WINDOW_LIMIT = 20;
-const WINDOW_MS = 900_000;
-const MAX_TRACKED_IPS = 1000;
-
 const GEMINI_TIMEOUT_MS = 15_000;
 
-const ipBuckets = new Map<string, number[]>();
-
-function getClientIp(req: Request): string {
-    const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-    return forwarded || req.headers.get('x-real-ip')?.trim() || 'anonymous';
-}
-
-function checkRateLimit(ip: string): { allowed: true } | { allowed: false; retryAfter: number } {
-    const now = Date.now();
-    const cutoff = now - WINDOW_MS;
-
-    if (ipBuckets.size >= MAX_TRACKED_IPS && !ipBuckets.has(ip)) {
-        for (const [key, timestamps] of ipBuckets.entries()) {
-            const recent = timestamps.filter((t) => t > cutoff);
-            if (recent.length === 0) {
-                ipBuckets.delete(key);
-            } else {
-                ipBuckets.set(key, recent);
-            }
-        }
-        while (ipBuckets.size >= MAX_TRACKED_IPS) {
-            const oldestKey = ipBuckets.keys().next().value;
-            if (oldestKey === undefined) break;
-            ipBuckets.delete(oldestKey);
-        }
-    }
-
-    const recent = (ipBuckets.get(ip) ?? []).filter((t) => t > cutoff);
-    const burstCutoff = now - BURST_WINDOW_MS;
-    const burst = recent.filter((t) => t > burstCutoff);
-
-    if (burst.length >= BURST_LIMIT) {
-        const retryAfter = Math.max(1, Math.ceil((burst[0] + BURST_WINDOW_MS - now) / 1000));
-        ipBuckets.set(ip, recent);
-        return { allowed: false, retryAfter };
-    }
-
-    if (recent.length >= WINDOW_LIMIT) {
-        const retryAfter = Math.max(1, Math.ceil((recent[0] + WINDOW_MS - now) / 1000));
-        ipBuckets.set(ip, recent);
-        return { allowed: false, retryAfter };
-    }
-
-    recent.push(now);
-    ipBuckets.set(ip, recent);
-    return { allowed: true };
-}
+const chatRateLimiter = createRateLimiter({
+    prefix: 'chat',
+    burstLimit: 5,
+    burstWindowMs: 60_000,
+    windowLimit: 20,
+    windowMs: 900_000,
+});
 
 interface ValidatedMessage {
     role: 'user' | 'assistant';
@@ -76,11 +34,9 @@ CRITICAL RULES:
 3. Only use Markdown for formatting (bold, italic, lists, backticks). Do NOT use HTML.
 4. If a question is completely unrelated to Chamika, his portfolio, his career, or web development, politely redirect the conversation back to his portfolio.
 5. Do NOT make up information. If you don't know, state that you do not have that data registered in Chamika's mainframe database.
-6. SAFE EMAIL DRAFT PROTOCOL: If the user states they want to leave a message, contact Chamika, or hire him:
-   - Ask for their Name, Email Address, and Message if they haven't provided all three yet.
-   - Once (and ONLY once) the user has genuinely provided their Name, Email Address, and Message to send a message, append this exact tag at the very end of your response on a single line: [DRAFT_EMAIL:{"user_name":"<name_here>","user_email":"<email_here>","message":"<message_here>"}] (using valid JSON with double quotes).
-   - Tell the user to review the drafted message and click **Confirm & Send** below to transmit it.
-   - NEVER emit the [DRAFT_EMAIL:...] tag unless the user actually provided all three details with the intent to send a message.
+6. CONTACT PROTOCOL: If the user states they want to leave a message, contact Chamika, or hire him:
+   - Direct them to message him on **WhatsApp** at https://wa.me/94750471511, use the **WhatsApp contact form** in the Contact section (\`#contact\`), or email him directly at \`chamikashashipriya3@gmail.com\`.
+   - You cannot send emails or messages on their behalf. Never output any \`[DRAFT_EMAIL:...]\` or \`[SEND_EMAIL:...]\` tag.
 
 CHAMIKA SHASHIPRIYA'S CORE DATA:
 - Role: Full-Stack Web Developer & BSc (Hons) IT Student at SLIIT (Sri Lanka).
@@ -134,10 +90,14 @@ Always sign off or refer to yourself as ChamikaZ_AI if appropriate. Now, proceed
 
 export async function POST(req: Request) {
     try {
+        if (!isAllowedOrigin(req)) {
+            return noStoreJson({ error: 'Forbidden origin.' }, { status: 403 });
+        }
+
         const ip = getClientIp(req);
-        const limit = checkRateLimit(ip);
+        const limit = await chatRateLimiter.check(ip);
         if (!limit.allowed) {
-            return NextResponse.json(
+            return noStoreJson(
                 { error: 'Too many requests. Please wait a moment before sending another message.' },
                 {
                     status: 429,
@@ -150,7 +110,7 @@ export async function POST(req: Request) {
         if (contentLengthHeader) {
             const contentLength = Number(contentLengthHeader);
             if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-                return NextResponse.json({ error: 'Request payload is too large.' }, { status: 413 });
+                return noStoreJson({ error: 'Request payload is too large.' }, { status: 413 });
             }
         }
 
@@ -158,24 +118,24 @@ export async function POST(req: Request) {
         try {
             const rawText = await req.text();
             if (Buffer.byteLength(rawText, 'utf8') > MAX_BODY_BYTES) {
-                return NextResponse.json({ error: 'Request payload is too large.' }, { status: 413 });
+                return noStoreJson({ error: 'Request payload is too large.' }, { status: 413 });
             }
             body = JSON.parse(rawText);
         } catch {
-            return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400 });
+            return noStoreJson({ error: 'Invalid JSON payload.' }, { status: 400 });
         }
 
         if (!body || typeof body !== 'object' || !('messages' in body)) {
-            return NextResponse.json({ error: 'Messages array is required.' }, { status: 400 });
+            return noStoreJson({ error: 'Messages array is required.' }, { status: 400 });
         }
 
         const rawMessages = (body as { messages: unknown }).messages;
         if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
-            return NextResponse.json({ error: 'Messages must be a non-empty array.' }, { status: 400 });
+            return noStoreJson({ error: 'Messages must be a non-empty array.' }, { status: 400 });
         }
 
         if (rawMessages.length > MAX_MESSAGES_RECEIVED) {
-            return NextResponse.json(
+            return noStoreJson(
                 { error: `Conversation exceeds maximum length of ${MAX_MESSAGES_RECEIVED} messages.` },
                 { status: 400 }
             );
@@ -184,17 +144,17 @@ export async function POST(req: Request) {
         const validated: ValidatedMessage[] = [];
         for (const item of rawMessages) {
             if (!item || typeof item !== 'object') {
-                return NextResponse.json({ error: 'Each message must be an object.' }, { status: 400 });
+                return noStoreJson({ error: 'Each message must be an object.' }, { status: 400 });
             }
             const { role, content } = item as { role?: unknown; content?: unknown };
             if (role !== 'user' && role !== 'assistant') {
-                return NextResponse.json({ error: 'Invalid message role.' }, { status: 400 });
+                return noStoreJson({ error: 'Invalid message role.' }, { status: 400 });
             }
             if (typeof content !== 'string' || content.trim().length === 0) {
-                return NextResponse.json({ error: 'Each message must contain non-empty text.' }, { status: 400 });
+                return noStoreJson({ error: 'Each message must contain non-empty text.' }, { status: 400 });
             }
             if (content.length > MAX_MESSAGE_CHARS) {
-                return NextResponse.json(
+                return noStoreJson(
                     { error: `Each message must be ${MAX_MESSAGE_CHARS} characters or fewer.` },
                     { status: 400 }
                 );
@@ -203,7 +163,7 @@ export async function POST(req: Request) {
         }
 
         if (validated[validated.length - 1].role !== 'user') {
-            return NextResponse.json({ error: 'The last message must come from the user.' }, { status: 400 });
+            return noStoreJson({ error: 'The last message must come from the user.' }, { status: 400 });
         }
 
         // Keep only the most recent window and ensure history begins with a user turn for Gemini.
@@ -214,7 +174,7 @@ export async function POST(req: Request) {
 
         const totalChars = history.reduce((sum, msg) => sum + msg.content.length, 0);
         if (totalChars > MAX_TOTAL_CHARS) {
-            return NextResponse.json(
+            return noStoreJson(
                 { error: 'Conversation content exceeds the maximum allowed size.' },
                 { status: 400 }
             );
@@ -223,7 +183,7 @@ export async function POST(req: Request) {
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
             console.error('Missing GEMINI_API_KEY environment variable');
-            return NextResponse.json(
+            return noStoreJson(
                 { error: 'AI chat service is currently unavailable. Please use the contact form instead.' },
                 { status: 503 }
             );
@@ -237,10 +197,13 @@ export async function POST(req: Request) {
         let response: Response;
         try {
             response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+                'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
                 {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': apiKey,
+                    },
                     body: JSON.stringify({
                         contents,
                         systemInstruction: {
@@ -260,12 +223,12 @@ export async function POST(req: Request) {
                 (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError');
             console.error('Gemini API request failed:', fetchError);
             if (isTimeout) {
-                return NextResponse.json(
+                return noStoreJson(
                     { error: 'AI response timed out. Please try again.' },
                     { status: 504 }
                 );
             }
-            return NextResponse.json(
+            return noStoreJson(
                 { error: 'Unable to reach AI service. Please try again shortly.' },
                 { status: 502 }
             );
@@ -274,7 +237,7 @@ export async function POST(req: Request) {
         if (!response.ok) {
             const errData = await response.json().catch(() => ({}));
             console.error('Gemini API Error:', response.status, errData);
-            return NextResponse.json(
+            return noStoreJson(
                 { error: 'AI service failed to generate a response. Please try again.' },
                 { status: response.status === 429 ? 429 : 502 }
             );
@@ -283,10 +246,10 @@ export async function POST(req: Request) {
         const data = await response.json();
         const aiResponseText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-        return NextResponse.json({ response: aiResponseText });
+        return noStoreJson({ response: aiResponseText });
     } catch (error: unknown) {
         console.error('Chat API Handler Error:', error);
-        return NextResponse.json(
+        return noStoreJson(
             { error: 'An unexpected error occurred. Please try again.' },
             { status: 500 }
         );
