@@ -24,7 +24,10 @@ interface ProjectRepoDetails {
     tech: string[];
     github: string;
     live: string;
+    defaultBranch?: string;
 }
+
+const clientProjectCache = new Map<string, ProjectRepoDetails>();
 
 const getTheme = (tech: string) => {
     const t = (tech || '').toLowerCase();
@@ -90,6 +93,8 @@ export default function ProjectInspectorModal({ slug, onClose }: ProjectInspecto
     const modalRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(true);
     const [project, setProject] = useState<ProjectRepoDetails | null>(null);
+    const [fetchError, setFetchError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [loadingStatus, setLoadingStatus] = useState<string[]>([]);
 
     // Block scrolling on document body when modal is active
@@ -133,58 +138,71 @@ export default function ProjectInspectorModal({ slug, onClose }: ProjectInspecto
         return () => clearInterval(interval);
     }, []);
 
-    // Fetch dynamic project files and stats
+    // Fetch cached, authenticated project details via internal API route
     useEffect(() => {
+        const cacheKey = slug.toLowerCase();
+        const cached = clientProjectCache.get(cacheKey);
+        if (cached && reloadKey === 0) {
+            setProject(cached);
+            setFetchError(null);
+            setLoading(false);
+            return;
+        }
+
+        const controller = new AbortController();
+        let active = true;
+
         const fetchProjectDetails = async () => {
+            setLoading(true);
+            setFetchError(null);
             try {
-                // Fetch GitHub Repository parameters
-                const repoRes = await fetch(`https://api.github.com/repos/ChamikaShashipriya99/${slug}`);
-                if (!repoRes.ok) {
-                    throw new Error(`Repository data could not be parsed.`);
-                }
-                const repoData = await repoRes.json();
-
-                // Fetch README content dynamically from main or master
-                const branches = ['main', 'master'];
-                let readmeText = '';
-                
-                for (const branch of branches) {
-                    try {
-                        const readmeRes = await fetch(`https://raw.githubusercontent.com/ChamikaShashipriya99/${slug}/${branch}/README.md`);
-                        if (readmeRes.ok) {
-                            readmeText = await readmeRes.text();
-                            break;
-                        }
-                    } catch (e) {}
-                }
-
-                if (!readmeText) {
-                    readmeText = `# ${repoData.name.replace(/-/g, ' ')}\n\nRepository diagnostic file empty. No README.md logs registered.`;
-                }
-
-                setProject({
-                    slug: repoData.name,
-                    name: repoData.name.replace(/-/g, ' '),
-                    description: repoData.description || 'No description registered.',
-                    readme: readmeText,
-                    stars: repoData.stargazers_count,
-                    watchers: repoData.watchers_count,
-                    tech: repoData.language ? [repoData.language] : ['Web'],
-                    github: repoData.html_url,
-                    live: repoData.homepage || repoData.html_url,
+                const res = await fetch(`/api/github-project/${encodeURIComponent(slug)}`, {
+                    signal: controller.signal,
                 });
-            } catch (e) {
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error(errBody.error || 'Repository data could not be loaded.');
+                }
+                const data = await res.json();
+                const repoData: ProjectRepoDetails | undefined = data.project;
+                if (!repoData) {
+                    throw new Error('Repository data unavailable.');
+                }
+
+                const normalized: ProjectRepoDetails = {
+                    ...repoData,
+                    readme: repoData.readme
+                        ? repoData.readme
+                        : `# ${repoData.name}\n\nRepository diagnostic file empty. No README.md logs registered.`,
+                };
+
+                clientProjectCache.set(cacheKey, normalized);
+                if (active) {
+                    setProject(normalized);
+                }
+            } catch (e: unknown) {
+                if (e instanceof DOMException && e.name === 'AbortError') return;
                 console.error(e);
+                if (active) {
+                    setProject(null);
+                    setFetchError(
+                        e instanceof Error ? e.message : 'Unable to load project details right now.'
+                    );
+                }
             } finally {
-                // Keep loading screen active briefly to let console logs animate
-                setTimeout(() => {
+                if (active) {
                     setLoading(false);
-                }, 1100);
+                }
             }
         };
 
         fetchProjectDetails();
-    }, [slug]);
+
+        return () => {
+            active = false;
+            controller.abort();
+        };
+    }, [slug, reloadKey]);
 
     const theme = getTheme(project?.tech[0] || 'Web');
 
@@ -267,8 +285,9 @@ export default function ProjectInspectorModal({ slug, onClose }: ProjectInspecto
         ),
         img: ({ src, alt, ...props }: any) => {
             const isRelative = src && !src.startsWith('http') && !src.startsWith('https') && !src.startsWith('/');
+            const branch = project?.defaultBranch || 'main';
             const absoluteSrc = isRelative
-                ? `https://raw.githubusercontent.com/ChamikaShashipriya99/${slug}/main/${src.replace(/^\.\//, '')}`
+                ? `https://raw.githubusercontent.com/ChamikaShashipriya99/${encodeURIComponent(slug)}/${encodeURIComponent(branch)}/${src.replace(/^\.\//, '')}`
                 : src;
 
             return (
@@ -350,6 +369,35 @@ export default function ProjectInspectorModal({ slug, onClose }: ProjectInspecto
                                 <div className="flex flex-col items-center gap-3">
                                     <div className="w-12 h-12 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
                                     <span className="text-blue-500/60 animate-pulse text-[9px]">DIAGNOSTIC SYSTEM IN PROGRESS</span>
+                                </div>
+                            </motion.div>
+                        ) : fetchError || !project ? (
+                            <motion.div
+                                key="error"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-5 font-mono"
+                            >
+                                <p className="text-red-400 text-xs md:text-sm uppercase tracking-widest">
+                                    {fetchError || 'Unable to load project diagnostics.'}
+                                </p>
+                                <div className="flex flex-wrap items-center justify-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setReloadKey((k) => k + 1)}
+                                        className="px-5 py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 hover:bg-blue-600 hover:text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                                    >
+                                        Retry
+                                    </button>
+                                    <a
+                                        href={`https://github.com/ChamikaShashipriya99/${encodeURIComponent(slug)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-200 hover:bg-white/10 text-xs font-bold uppercase tracking-wider transition-all"
+                                    >
+                                        <FaGithub /> Open on GitHub
+                                    </a>
                                 </div>
                             </motion.div>
                         ) : (

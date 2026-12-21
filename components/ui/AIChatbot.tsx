@@ -6,7 +6,7 @@ import { Bot, X, Send, Sparkles, MessageSquare, AlertCircle, CheckCircle2 } from
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import GlassCard from './GlassCard';
-import emailjs from '@emailjs/browser';
+import { validateContact, type ContactFields } from '@/lib/contact-validation';
 
 interface Message {
     id: string;
@@ -15,11 +15,15 @@ interface Message {
     timestamp: Date;
 }
 
+const MAX_MESSAGE_LENGTH = 1000;
+const MAX_HISTORY_SENT = 12;
+
 const suggestedPrompts = [
     "What is Chamika's tech stack?",
     "Tell me about his SLT internship",
+    "Tell me about SLTMGames",
+    "What is MindStack?",
     "What projects has he built?",
-    "Tell me about MeetHUB v2",
     "How does his mechanic background help in coding?",
     "Is he open to job opportunities?",
     "Where is Chamika studying?",
@@ -41,9 +45,13 @@ export default function AIChatbot() {
     const [error, setError] = useState<string | null>(null);
     const [showRipple, setShowRipple] = useState(true);
     const [emailStatus, setEmailStatus] = useState<null | 'sending' | 'success' | 'error'>(null);
+    const [emailFeedback, setEmailFeedback] = useState<string | null>(null);
+    const [pendingEmail, setPendingEmail] = useState<ContactFields | null>(null);
+    const [pendingEmailError, setPendingEmailError] = useState<string | null>(null);
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const sendingEmailRef = useRef(false);
 
     // Stop pulsing ripple after the user interacts
     const handleOpenToggle = () => {
@@ -62,35 +70,73 @@ export default function AIChatbot() {
             scrollToBottom();
             setTimeout(() => inputRef.current?.focus(), 300);
         }
-    }, [isOpen, messages]);
+    }, [isOpen, messages, pendingEmail]);
 
-    const handleTriggerEmail = async (name: string, email: string, message: string) => {
+    const handleConfirmSendEmail = async () => {
+        if (!pendingEmail || sendingEmailRef.current) return;
+
+        const trimmed: ContactFields = {
+            user_name: pendingEmail.user_name.trim(),
+            user_email: pendingEmail.user_email.trim(),
+            message: pendingEmail.message.trim(),
+        };
+
+        const validationErrors = validateContact(trimmed);
+        const firstError = Object.values(validationErrors).find(Boolean);
+        if (firstError) {
+            setPendingEmailError(firstError);
+            return;
+        }
+
+        sendingEmailRef.current = true;
+        setPendingEmailError(null);
+        setEmailFeedback(null);
         setEmailStatus('sending');
+
         try {
+            const { default: emailjs } = await import('@emailjs/browser');
             await emailjs.send(
                 'service_mz488cd',
                 'template_j1ia91i',
                 {
-                    user_name: name,
-                    user_email: email,
-                    message: message
+                    user_name: trimmed.user_name,
+                    user_email: trimmed.user_email,
+                    message: trimmed.message,
                 },
-                'PNeYKrOGJd3zQ3U-U'
+                {
+                    publicKey: 'PNeYKrOGJd3zQ3U-U',
+                    limitRate: { id: 'portfolio-chatbot', throttle: 30000 },
+                }
             );
+            setPendingEmail(null);
             setEmailStatus('success');
-        } catch (err) {
+            setEmailFeedback("Transmission confirmed. Message logged to Chamika's inbox!");
+        } catch (err: unknown) {
             console.error('EmailJS Chatbot Error:', err);
+            const status = err && typeof err === 'object' && 'status' in err ? Number(err.status) : 0;
             setEmailStatus('error');
+            setEmailFeedback(
+                status === 429
+                    ? 'Please wait 30 seconds before sending another message.'
+                    : 'Transmission failed. Check connection or retry.'
+            );
         } finally {
+            sendingEmailRef.current = false;
             setTimeout(() => {
                 setEmailStatus(null);
+                setEmailFeedback(null);
             }, 6000);
         }
     };
 
+    const handleCancelPendingEmail = () => {
+        setPendingEmail(null);
+        setPendingEmailError(null);
+    };
+
     const handleSendMessage = async (textToSend: string) => {
         const text = textToSend.trim();
-        if (!text) return;
+        if (!text || text.length > MAX_MESSAGE_LENGTH) return;
 
         const userMsg: Message = {
             id: `msg-${Date.now()}-${Math.random()}`,
@@ -105,11 +151,14 @@ export default function AIChatbot() {
         setError(null);
 
         try {
-            // Package messages history
-            const history = [...messages, userMsg].map(msg => ({
-                role: msg.role,
-                content: msg.content
-            }));
+            // Exclude synthetic welcome message and bound history size
+            const history = [...messages, userMsg]
+                .filter(msg => msg.id !== 'welcome')
+                .slice(-MAX_HISTORY_SENT)
+                .map(msg => ({
+                    role: msg.role,
+                    content: msg.content
+                }));
 
             const response = await fetch('/api/chat', {
                 method: 'POST',
@@ -117,25 +166,39 @@ export default function AIChatbot() {
                 body: JSON.stringify({ messages: history })
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
                 throw new Error(data.error || 'Failed to establish uplink.');
             }
 
-            let rawResponse = data.response;
-            let emailTrigger = null;
+            let rawResponse = typeof data.response === 'string' ? data.response : '';
+            let emailDraft: ContactFields | null = null;
 
-            // Pattern: [SEND_EMAIL:{"user_name":"...","user_email":"...","message":"..."}]
-            const emailRegex = /\[SEND_EMAIL:(.*?)\]/;
+            // Pattern: [DRAFT_EMAIL:{"user_name":"...","user_email":"...","message":"..."}]
+            // (Accepts legacy SEND_EMAIL tag as draft only — never auto-sends.)
+            const emailRegex = /\[(?:DRAFT_EMAIL|SEND_EMAIL):(\{[\s\S]*?\})\]/;
             const match = rawResponse.match(emailRegex);
             if (match) {
                 try {
-                    emailTrigger = JSON.parse(match[1]);
-                    // Strip the tag from the final content
-                    rawResponse = rawResponse.replace(emailRegex, '').trim();
+                    const parsed: unknown = JSON.parse(match[1]);
+                    if (
+                        parsed &&
+                        typeof parsed === 'object' &&
+                        typeof (parsed as ContactFields).user_name === 'string' &&
+                        typeof (parsed as ContactFields).user_email === 'string' &&
+                        typeof (parsed as ContactFields).message === 'string'
+                    ) {
+                        emailDraft = {
+                            user_name: (parsed as ContactFields).user_name,
+                            user_email: (parsed as ContactFields).user_email,
+                            message: (parsed as ContactFields).message,
+                        };
+                    }
                 } catch (e) {
-                    console.error("Failed to parse EmailJS payload from bot response:", e);
+                    console.error("Failed to parse EmailJS draft payload from bot response:", e);
+                } finally {
+                    rawResponse = rawResponse.replace(emailRegex, '').trim();
                 }
             }
 
@@ -148,8 +211,9 @@ export default function AIChatbot() {
 
             setMessages(prev => [...prev, aiMsg]);
 
-            if (emailTrigger) {
-                handleTriggerEmail(emailTrigger.user_name, emailTrigger.user_email, emailTrigger.message);
+            if (emailDraft) {
+                setPendingEmail(emailDraft);
+                setPendingEmailError(null);
             }
         } catch (err: any) {
             console.error(err);
@@ -312,6 +376,53 @@ export default function AIChatbot() {
                                     </div>
                                 )}
 
+                                {/* Pending Email Confirmation Card */}
+                                {pendingEmail && (
+                                    <div className="w-full rounded-xl border border-blue-500/30 bg-blue-950/20 p-3.5 space-y-2.5 text-xs">
+                                        <p className="font-mono text-[10px] uppercase tracking-widest text-blue-300 font-bold">
+                                            Review message before sending
+                                        </p>
+                                        <dl className="space-y-1.5 text-gray-300 break-words">
+                                            <div>
+                                                <dt className="text-[10px] font-mono text-gray-500">Name</dt>
+                                                <dd className="text-white">{pendingEmail.user_name}</dd>
+                                            </div>
+                                            <div>
+                                                <dt className="text-[10px] font-mono text-gray-500">Email</dt>
+                                                <dd className="text-white">{pendingEmail.user_email}</dd>
+                                            </div>
+                                            <div>
+                                                <dt className="text-[10px] font-mono text-gray-500">Message</dt>
+                                                <dd className="text-gray-200 whitespace-pre-wrap">{pendingEmail.message}</dd>
+                                            </div>
+                                        </dl>
+                                        {pendingEmailError && (
+                                            <div className="flex items-center gap-1.5 text-[11px] text-red-400">
+                                                <AlertCircle size={12} className="shrink-0" />
+                                                <span>{pendingEmailError}</span>
+                                            </div>
+                                        )}
+                                        <div className="flex gap-2 pt-1">
+                                            <button
+                                                type="button"
+                                                onClick={handleConfirmSendEmail}
+                                                disabled={emailStatus === 'sending'}
+                                                className="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold transition-colors cursor-pointer"
+                                            >
+                                                {emailStatus === 'sending' ? 'Sending...' : 'Confirm & Send'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleCancelPendingEmail}
+                                                disabled={emailStatus === 'sending'}
+                                                className="py-2 px-3 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-50 text-gray-300 transition-colors cursor-pointer"
+                                            >
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
                                 {/* EmailJS Status Alert */}
                                 {emailStatus === 'sending' && (
                                     <div className="w-full flex items-center gap-2 text-xs text-blue-400 bg-blue-950/20 border border-blue-500/20 rounded-xl p-3">
@@ -322,13 +433,13 @@ export default function AIChatbot() {
                                 {emailStatus === 'success' && (
                                     <div className="w-full flex items-center gap-2 text-xs text-green-400 bg-green-950/20 border border-green-500/20 rounded-xl p-3 animate-pulse">
                                         <CheckCircle2 size={14} className="shrink-0 text-green-400" />
-                                        <span className="font-mono">Transmission confirmed. Message logged to Chamika's inbox!</span>
+                                        <span className="font-mono">{emailFeedback || "Transmission confirmed. Message logged to Chamika's inbox!"}</span>
                                     </div>
                                 )}
                                 {emailStatus === 'error' && (
                                     <div className="w-full flex items-center gap-2 text-xs text-red-400 bg-red-950/20 border border-red-500/20 rounded-xl p-3">
                                         <AlertCircle size={14} className="shrink-0" />
-                                        <span className="font-mono">Transmission failed. Check connection or retry.</span>
+                                        <span className="font-mono">{emailFeedback || 'Transmission failed. Check connection or retry.'}</span>
                                     </div>
                                 )}
 
@@ -363,6 +474,7 @@ export default function AIChatbot() {
                                     type="text"
                                     value={inputValue}
                                     onChange={(e) => setInputValue(e.target.value)}
+                                    maxLength={MAX_MESSAGE_LENGTH}
                                     placeholder="Transmit query..."
                                     disabled={loading}
                                     className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 focus:bg-white/[0.08] transition-all placeholder:text-gray-600 disabled:opacity-50"
